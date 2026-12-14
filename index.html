@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>기획설계 뷰어</title>
+<meta name="claude:search" content="화면 기획용 프로토타입 겸 화면설계서 뷰어. 화면ID 파일(M100.js 등)을 올리면 화면 리스트, 케이스 전환, 설계 설명, 프로토타입 이동을 볼 수 있다. 어두운 바탕에 왼쪽 화면 리스트, 가운데 화면, 오른쪽 케이스 패널로 된 도구다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
+<style>
+/* ═════════ 기획설계 뷰어 — 실행 파일. 화면 내용은 설계 폴더의 화면ID 파일(M100.js …)에 있다 ═════════ */
+:root{--bg:#12151c;--frame:#1b2029;--line:#2c3340;--txt:#e7eaf0;--sub:#a3acbd;--mute:#7f8aa0;--acc:#3557E8;--red:#E5322D}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:Pretendard,'Noto Sans KR',system-ui,sans-serif;font-size:14px;line-height:1.5}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:22px 32px 14px}
+.top h1{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.top p{color:var(--sub);font-size:13px;margin-top:2px}
+.tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.tools .fold{font-size:12px;color:var(--sub);padding:0 6px}
+.tools .fold b{color:#f0b35a;font-weight:700}
+.tools .tb{height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--frame);color:#c9d0dc;font-weight:700;font-size:13px}
+.tools .tb:hover{color:#fff}
+.dmode{height:38px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--frame);color:#c9d0dc;font-weight:800}
+.dmode:hover{color:#fff}.dmode.on{background:var(--red);border-color:var(--red);color:#fff}
+body.emb .tools .tb,body.emb .tools .fold{display:none}
+body.cloud .loc{display:none}
+body.sbx .sbx{display:none}
+
+.nwrap{padding:0 32px 40px;display:grid;grid-template-columns:var(--lw,210px) minmax(0,1fr) var(--rw,290px);gap:16px;align-items:start}
+.nwrap.l-off{--lw:44px}.nwrap.des{--rw:400px}.nwrap.r-off{--rw:44px!important}
+.nlist,.nside{position:sticky;top:12px;background:var(--frame);border:1px solid var(--line);border-radius:14px;padding:16px 10px;max-height:calc(100vh - 24px);overflow:auto}
+.nside{padding:16px}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;padding:0 34px 10px 6px}
+.nside .sh{padding-left:0}
+.sh b{font-size:15px;color:#fff}.sh small{font-size:11px;color:var(--mute)}
+.sh .btns{display:flex;gap:6px;width:100%}
+.sh .btns button{font-size:12px;color:var(--sub);border:1px solid var(--line);border-radius:6px;padding:4px 8px;white-space:nowrap}
+.tg{position:absolute;top:12px;right:10px;width:26px;height:26px;border-radius:7px;border:1px solid var(--line);color:var(--sub);font-size:14px;line-height:1;z-index:2}
+.tg:hover{background:#262d39;color:#fff}
+.rail{display:none;width:100%;min-height:160px;flex-direction:column;align-items:center;gap:10px;padding:6px 0;color:var(--sub)}
+.rail span{writing-mode:vertical-rl;font-size:12.5px;font-weight:700;color:#c9d0dc}
+.nwrap.l-off .nlist{padding:10px 4px}.nwrap.r-off .nside{padding:10px 4px}
+.nwrap.l-off .nlist .tg,.nwrap.l-off #nlist,.nwrap.r-off .nside .tg,.nwrap.r-off #nside{display:none}
+.nwrap.l-off .nlist .rail,.nwrap.r-off .nside .rail{display:flex}
+.scr{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:9px 8px;border-radius:8px;font-size:13.5px;color:#c9d0dc;font-weight:600}
+.scr:hover{background:#242a35}.scr.sub{padding-left:22px;font-weight:500}.scr.on{background:var(--acc);color:#fff}
+.sid{font:700 11px/1 ui-monospace,Consolas,monospace;padding:4px 6px;border-radius:5px;background:#2c3340;color:#f0b35a}
+.scr.on .sid{background:#fff;color:var(--acc)}
+.errs{margin:12px 6px 0;padding:10px;border-radius:8px;background:#3a1d1f;color:#ffb4b0;font-size:12px;line-height:1.6}
+
+.nstage{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#F4F6FA}
+.nbar{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--frame);border-bottom:1px solid var(--line);font-size:14px;min-height:51px}
+.nbar small{color:var(--mute);font-size:12px}
+.nbar .fs{margin-left:auto;height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--line);color:#c9d0dc;font-size:12.5px;font-weight:700}
+.nbar .fs:hover{background:#262d39;color:#fff}
+#nscreen{position:relative;overflow:hidden;background:#F4F6FA}
+#npt{position:relative;margin:0 auto;transform-origin:0 0;color:#1F2633;font-family:Pretendard,'Noto Sans KR',system-ui,sans-serif;font-size:16px;line-height:1.55}
+#npt a{color:inherit;text-decoration:none}
+#npt a,#npt button{cursor:default}
+#nover{color:#1F2633;font-family:Pretendard,'Noto Sans KR',system-ui,sans-serif;font-size:16px;line-height:1.55}
+
+.sz{padding:12px 8px;border-top:1px solid var(--line);border-radius:8px}
+.sz.glob{background:#1e2a4a;border:1px solid #2f3f6b;margin:8px 0 6px}
+.sz h5{font-size:13px;color:#e7eaf0;margin-bottom:8px;display:flex;justify-content:space-between}
+.sz h5 span{font-size:11px;color:var(--mute);font-weight:600}
+.sz .gl{font-size:12.5px;color:#c9d0dc;font-weight:700;margin:8px 0 6px}
+.sz .gl:first-child{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{height:32px;padding:0 12px;border-radius:8px;background:#262d39;color:#c9d0dc;font-size:13px;font-weight:600}
+.chip:hover{background:#303848}.chip.on{background:var(--acc);color:#fff}.chip.off.on{background:#5a6272}
+.wgr{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.wrow{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 9px;border-radius:8px;background:#262d39;color:#c9d0dc;font-size:12.5px;font-weight:600;text-align:left}
+.wrow span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrow:hover{background:#303848}
+.sw{flex:none;width:30px;height:18px;border-radius:9px;background:#4a5263;position:relative}
+.sw::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:7px;background:#fff;transition:left .15s}
+.sw.on{background:var(--acc)}.sw.on::after{left:14px}
+
+.dhead{background:#20262f;border-radius:10px;padding:10px 12px;margin:2px 0 6px}
+.dhead b{margin-left:8px;font-size:14px}.dhead p{font-size:12px;color:var(--sub);margin-top:6px;line-height:1.6}
+.dsc .it{padding:12px 6px;border-top:1px solid var(--line);border-radius:6px}
+.dsc .it:hover{background:#20262f}
+.dsc h6{font-size:13.5px;color:#fff;display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.dsc h6 i{font-style:normal;display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:11px;background:var(--red);color:#fff;font-size:11.5px;font-weight:800}
+.dsc h6 i.c{background:#3a4150;padding:0 7px;border-radius:6px;font-size:11px}
+.dsc ul{list-style:none;display:grid;gap:5px}
+.dsc li{font-size:12.5px;color:#c9d0dc;line-height:1.55;padding-left:12px;position:relative}
+.dsc li::before{content:'';position:absolute;left:2px;top:8px;width:4px;height:4px;border-radius:2px;background:#7f8aa0}
+.dsc li b{color:#fff}.dsc li i{font-style:normal;color:#f0b35a;font-weight:700}
+#nmk{position:absolute;inset:0;pointer-events:none;z-index:60}
+#nmk .mk{position:absolute;width:24px;height:24px;border-radius:12px;background:var(--red);color:#fff;font:800 12px/24px Pretendard,sans-serif;text-align:center;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(0,0,0,.3)}
+#nmk .mkb{position:absolute;border:2px solid transparent;border-radius:12px}
+#nmk .mkb.on{border-color:var(--red);background:rgba(229,50,45,.07)}
+
+.connect{min-height:520px;display:flex;align-items:center;justify-content:center;padding:40px;color:#1F2633}
+.connect .box{width:560px;background:#fff;border-radius:18px;box-shadow:0 10px 30px rgba(31,38,51,.08),inset 0 0 0 1px #E3E8F1;padding:36px;text-align:center}
+.connect h2{font-size:22px;margin-bottom:8px}.connect p{color:#5F6980;font-size:14px}
+.connect .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+.connect .pri{height:46px;padding:0 22px;border-radius:12px;background:var(--acc);color:#fff;font-weight:700;font-size:15px}
+.connect .sec{height:46px;padding:0 18px;border-radius:12px;background:#fff;color:#1F2633;font-weight:700;box-shadow:inset 0 0 0 1px #DDE3EE}
+.connect .drop{margin-top:22px;border:2px dashed #C5CCDA;border-radius:14px;padding:22px;color:#6B7489;font-size:13.5px}
+.connect .drop.on{border-color:var(--acc);background:#EEF2FF;color:var(--acc)}
+.connect .hint{margin-top:16px;font-size:12px;color:#8A94A6;line-height:1.7}
+
+.dropov{display:none;position:fixed;inset:12px;z-index:200;border:3px dashed var(--acc);border-radius:18px;background:rgba(53,87,232,.12);color:#fff;font-size:20px;font-weight:800;align-items:center;justify-content:center;pointer-events:none}
+body.dragging .dropov{display:flex}
+.pmode.on{background:var(--acc)!important;border-color:var(--acc)!important;color:#fff!important}
+.nbar .bk{height:30px;padding:0 12px;border-radius:8px;background:var(--acc);color:#fff;font-size:12.5px;font-weight:700}
+.nbar .pt-on{margin-left:auto;font-size:12px;color:#9fb4ff;font-weight:700}
+.nbar .pt-on+.fs{margin-left:8px}
+#nscreen .is-lk{cursor:pointer!important}
+#nfl{position:absolute;inset:0;pointer-events:none;z-index:70}
+#nfl span{position:absolute;border-radius:10px;background:rgba(53,87,232,.16);box-shadow:inset 0 0 0 2px rgba(53,87,232,.85);animation:nfl .8s ease-out forwards}
+@keyframes nfl{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+.vtoast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#fff;color:#1F2633;border-radius:12px;padding:12px 18px;font-weight:700;font-size:13.5px;box-shadow:0 12px 30px rgba(0,0,0,.35);z-index:300}
+body.full .pmode{display:none}
+.fsx{display:none;position:fixed;bottom:24px;right:24px;z-index:100;height:40px;padding:0 16px;border-radius:20px;background:rgba(18,21,28,.85);color:#fff;font-size:13.5px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.fsx small{color:#a3acbd;margin-left:4px}.fsx:hover{background:var(--acc)}
+body.full .top,body.full .nbar,body.full .nlist,body.full .nside{display:none}
+body.full .nwrap{grid-template-columns:minmax(0,1fr);padding:0}
+body.full .fsx{display:block}
+</style>
+</head>
+<body>
+<header class="top">
+  <div><h1 id="ttl">기획설계 뷰어</h1><p id="meta">화면ID 파일(M100.js …)을 넣으면 화면을 보여 줍니다</p></div>
+  <div class="tools"><span class="fold" id="fold"></span>
+    <button class="tb loc" onclick="pickDir()" title="설계 폴더 연결 · 바꾸기">폴더 연결</button>
+    <button class="tb" onclick="pickFiles()" title="화면ID 파일 추가 (끌어다 놓아도 됨)">파일 넣기</button>
+    <button class="tb" onclick="reread()" title="폴더 · 파일을 다시 읽음 (F5)">다시 읽기 <small style="color:#7f8aa0;margin-left:2px">F5</small></button>
+    <button class="tb" id="clr" onclick="clearAll()" title="연결한 폴더 · 넣은 파일 비우기">비우기</button>
+    <button class="tb sbx" onclick="exportOne()">한 파일로 내보내기</button>
+    <button class="dmode pmode" id="pbtn" onclick="togProto()" title="화면 안을 눌러 링크대로 이동 (뒤로: Backspace)">프로토타입</button>
+    <button class="dmode" id="dbtn" onclick="togDesign()">설계</button></div>
+</header>
+<button class="fsx" onclick="togFull(false)">✕ 닫기 <small>F · Esc</small></button>
+<input type="file" id="fin" webkitdirectory multiple hidden><input type="file" id="ffi" accept=".js" multiple hidden>
+<div class="dropov">여기에 놓으면 화면이 추가돼요</div>
+<div class="nwrap" id="nwrap">
+  <aside class="nlist"><button class="tg" onclick="togSide('l')" title="접기">«</button><button class="rail" onclick="togSide('l')" title="펼치기">»<span>화면 리스트</span></button><div id="nlist"></div></aside>
+  <div class="nstage"><div class="nbar" id="nbar"></div><div id="nscreen"><div id="npt"></div></div></div>
+  <aside class="nside"><button class="tg" onclick="togSide('r')" title="접기">»</button><button class="rail" onclick="togSide('r')" title="펼치기">«<span>케이스</span></button><div id="nside"></div></aside>
+</div>
+
+<script>
+/* ═════════════════════════════════════════════════════════════════════
+   기획설계 뷰어 엔진 — 고치지 않는다 (B00 공통 원본만 고친다)
+   설계 폴더 = 화면ID 파일만 모아 둔 폴더 (화면 하나 = 파일 하나, 파일 이름 = 화면ID)
+     M100.js    addScreen({...})                  화면: 제목 · 공통 상태 · 마크업 · 케이스 · 설명을 한 파일에
+     M110.js    addScreen({parent:'M100', ...})   M100 위에 뜨는 패널 (M100 파일이 같이 있어야 함)
+   파일 이름순으로 읽는다. 파일 안 코드 조각은 그 파일 안에서만 쓴다.
+   프로토타입: 「프로토타입」 버튼 → 화면 안 링크(data-go · links)를 눌러 이동. 뒤로 = Backspace · Alt+←.
+   열기: 폴더 연결 · 파일 넣기 · 끌어다 놓기(폴더나 JS 파일) — 둘 다 기억해 두고 「다시 읽기」로 다시 읽는다.
+   ═════════════════════════════════════════════════════════════════════ */
+// 내보내기용 원본: 페이지를 복제해 안에 든 화면 파일 블록만 DOM으로 뺀다 (문자열 치환은 엔진 코드까지 지울 수 있어 쓰지 않음)
+const PRISTINE = (() => { const d=document.documentElement.cloneNode(true); d.querySelectorAll('script[type="text/plain"][data-file]').forEach(s=>s.remove()); return '<!doctype html>\n'+d.outerHTML; })();
+const $ = s => document.querySelector(s);
+const OFF = () => '<div style="display: none;"></div>';
+let CFG = {}, SCREENS = [], LOADED = [], ERRS = [], FOLDER = '';
+let __cur = '';
+function config(o){ CFG = Object.assign({}, CFG, o); }
+function addScreen(o){ o.id = o.id || __cur.replace(/\.js$/i,''); o.file = __cur; SCREENS = SCREENS.filter(s=>s.id!==o.id); SCREENS.push(o); }
+addEventListener('error', e => { if(__cur) ERRS.push(`${__cur}: ${e.message}`); });
+
+/* ── 파일 읽기 — 폴더 연결 · 파일 넣기 둘 다. 화면ID 파일은 서로 독립이라 언제든 다시 읽어도 된다 ── */
+let DIRH = null, FILEH = [], STARTED = false;
+// 웹(GitHub Pages · claude.ai 링크) = 폴더 연결 없음. 올린 파일 내용은 이 브라우저(IndexedDB)에 기억한다
+const CLOUD = location.protocol !== 'file:';
+if(CLOUD) document.body.classList.add('cloud');
+// claude.ai 링크(프레임 안)에서는 다운로드가 막혀 「한 파일로 내보내기」도 숨긴다. GitHub Pages 등 일반 웹에서는 쓴다
+if(CLOUD && self!==top) document.body.classList.add('sbx');
+const saveMem = () => CLOUD ? idb('readwrite', s=>s.put(LOADED.map(f=>({name:f.name, code:f.code})),'mem')).catch(()=>{}) : null;
+function rebuild(){
+  SCREENS=[]; ERRS=[]; CFG={};
+  const ord=[...LOADED].sort((a,b)=>(a.name[0]==='_'?0:1)-(b.name[0]==='_'?0:1) || a.name.localeCompare(b.name));
+  for(const f of ord){ __cur=f.name; const s=document.createElement('script'); s.textContent=f.code+'\n'; document.body.appendChild(s); s.remove(); }
+  __cur='';
+  SCREENS.sort((a,b)=>a.id.localeCompare(b.id));
+  for(const s of SCREENS) if(s.parent && !SCREENS.some(x=>x.id===s.parent)) ERRS.push(`${s.file}: 상위 화면 ${s.parent} 파일이 없습니다`);
+  SCREENS = SCREENS.filter(s=>!s.parent || SCREENS.some(x=>x.id===s.parent));
+  updFold();
+  if(!SCREENS.length){ STARTED=false; showConnect(false, LOADED.length?'화면 파일(M100.js 같은)을 찾지 못했습니다.':''); return; }
+  if(!STARTED) start(); else { if(!scr(CUR)) CUR=SCREENS.find(s=>!s.parent).id; render(); }
+}
+function loadFiles(files){ LOADED=files.filter(f=>/\.js$/i.test(f.name)); rebuild(); }
+function addFiles(files){ for(const f of files.filter(f=>/\.js$/i.test(f.name))){ LOADED=LOADED.filter(x=>x.name!==f.name); LOADED.push(f); } rebuild(); saveMem(); }
+function updFold(){ const n=LOADED.length; $('#fold').innerHTML = (DIRH?`폴더 <b>${DIRH.name}</b> · `:'') + (n?`파일 ${n}개 · 화면 ${SCREENS.length}개`:''); }
+const idb = (mode, fn) => new Promise((res, rej) => { const o=indexedDB.open('b00-spec-viewer',1); o.onupgradeneeded=()=>o.result.createObjectStore('h'); o.onerror=()=>rej(o.error);
+  o.onsuccess=()=>{ const tx=o.result.transaction('h',mode), r=fn(tx.objectStore('h')); tx.oncomplete=()=>res(r&&r.result); tx.onerror=()=>rej(tx.error); }; });
+const saveH = () => idb('readwrite', s=>{ s.put(DIRH,'dir'); return s.put(FILEH,'files'); }).catch(()=>{});
+const getH = k => idb('readonly', s=>s.get(k));
+const fileOf = async h => { const f=await h.getFile(); return {name:f.name, code:await f.text()}; };
+async function readAll(){
+  const files=[];
+  if(DIRH){ for await (const [n,f] of DIRH.entries()) if(f.kind==='file' && /\.js$/i.test(n)) files.push(await fileOf(f)); }
+  for(const h of FILEH){ try{ const f=await fileOf(h); const i=files.findIndex(x=>x.name===f.name); if(i>=0) files[i]=f; else files.push(f); }catch(e){} }
+  return files;
+}
+async function granted(){ for(const h of [DIRH, ...FILEH].filter(Boolean)){ try{ if(await h.queryPermission({mode:'read'})!=='granted') return false; }catch(e){ return false; } } return true; }
+async function reread(){
+  if(CLOUD) return rebuild();
+  if(!DIRH && !FILEH.length) return rebuild();
+  if(!(await granted())) return showConnect(true);
+  const mem=LOADED.filter(f=>f.mem); const files=await readAll();
+  LOADED=[...files, ...mem.filter(m=>!files.some(f=>f.name===m.name))]; rebuild();
+}
+async function reconnect(){ for(const h of [DIRH, ...FILEH].filter(Boolean)){ try{ await h.requestPermission({mode:'read'}); }catch(e){} } reread(); }
+async function pickDir(){
+  if(!window.showDirectoryPicker) return $('#fin').click();
+  try{ DIRH=await showDirectoryPicker({id:'spec-folder', mode:'read'}); await saveH(); reread(); }catch(e){}
+}
+async function pickFiles(){
+  if(CLOUD || !window.showOpenFilePicker) return $('#ffi').click();
+  try{ const hs=await showOpenFilePicker({id:'spec-files', multiple:true, types:[{description:'화면 파일', accept:{'text/javascript':['.js']}}]}); await addHandles(hs); }catch(e){}
+}
+async function addHandles(hs){
+  hs=hs.filter(h=>h && h.kind==='file' && /\.js$/i.test(h.name)); if(!hs.length) return;
+  for(const h of hs){ FILEH=FILEH.filter(x=>x.name!==h.name); FILEH.push(h); }
+  await saveH(); addFiles(await Promise.all(hs.map(fileOf)));
+}
+let clrT=0;
+async function clearAll(){
+  if(CLOUD){ const b=$('#clr'); if(!clrT){ b.textContent='한 번 더 누르면 비움'; clrT=setTimeout(()=>{ clrT=0; b.textContent='비우기'; },3000); return; } clearTimeout(clrT); clrT=0; b.textContent='비우기'; LOADED=[]; await saveMem(); return rebuild(); }
+  if(!confirm('연결한 폴더와 넣은 파일을 모두 비울까요?')) return; DIRH=null; FILEH=[]; await saveH(); LOADED=[]; rebuild(); }
+const memRead = async list => Promise.all([...list].map(async f=>({name:f.name, code:await f.text(), mem:true})));
+$('#fin').addEventListener('change', async e => { const fs=[...e.target.files].filter(f=>f.webkitRelativePath.split('/').length===2); addFiles(await memRead(fs.filter(f=>/\.js$/i.test(f.name)))); e.target.value=''; });
+$('#ffi').addEventListener('change', async e => { addFiles(await memRead([...e.target.files].filter(f=>/\.js$/i.test(f.name)))); e.target.value=''; });
+// 끌어다 놓기 — 화면 어디에나. 폴더면 폴더 연결, JS 파일이면 추가
+let dragN=0;
+addEventListener('dragenter', e=>{ if(document.body.classList.contains('emb')) return; dragN++; document.body.classList.add('dragging'); });
+addEventListener('dragleave', ()=>{ if(--dragN<=0){ dragN=0; document.body.classList.remove('dragging'); } });
+addEventListener('dragover', e=>e.preventDefault());
+addEventListener('drop', async e => {
+  e.preventDefault(); dragN=0; document.body.classList.remove('dragging'); if(document.body.classList.contains('emb')) return;
+  const items=[...e.dataTransfer.items], plain=[...e.dataTransfer.files];
+  const hp=items.map(it=>!CLOUD && it.getAsFileSystemHandle ? it.getAsFileSystemHandle() : null);
+  const ents=items.map(it=>it.webkitGetAsEntry ? it.webkitGetAsEntry() : null);
+  const hs=(await Promise.all(hp.map(p=>p&&p.catch(()=>null)))).filter(Boolean);
+  if(hs.length){
+    const d=hs.find(h=>h.kind==='directory'); if(d){ DIRH=d; await saveH(); await addHandles(hs.filter(h=>h.kind==='file')); return reread(); }
+    return addHandles(hs);
+  }
+  const de=ents.find(x=>x && x.isDirectory);
+  if(de){ const list=await new Promise(r=>de.createReader().readEntries(r)); return addFiles(await Promise.all(list.filter(x=>x.isFile && /\.js$/i.test(x.name)).map(x=>new Promise(r=>x.file(async f=>r({name:f.name, code:await f.text(), mem:true})))))); }
+  addFiles(await memRead(plain.filter(f=>/\.js$/i.test(f.name))));
+});
+function showConnect(again, msg){
+  STARTED=false;
+  $('#nbar').innerHTML='<b>설계 열기</b>'; $('#nlist').innerHTML='<div class="sh"><b>화면 리스트</b></div>'+(ERRS.length?`<div class="errs">${ERRS.join('<br>')}</div>`:''); $('#nside').innerHTML='';
+  $('#nscreen').style.height=''; 
+  $('#nscreen').innerHTML=`<div class="connect"><div class="box"><h2>설계를 열어 주세요</h2><p>${msg||(CLOUD?'화면ID <b>파일</b>(M100.js …)을 올리면 바로 열립니다.':'설계 <b>폴더</b>를 연결하거나, 화면ID <b>파일</b>(M100.js …)을 넣으면 바로 열립니다.')}</p>
+    <div class="row"><button class="pri loc" onclick="pickDir()">폴더 연결</button><button class="pri" onclick="pickFiles()">파일 넣기</button>${again?'<button class="sec" onclick="reconnect()">지난번 설계 다시 열기</button>':''}</div>
+    <div class="drop">${CLOUD?'또는 JS 파일을 화면 아무 곳에 끌어다 놓기 (여러 개 한 번에 가능)':'또는 폴더나 JS 파일을 화면 아무 곳에 끌어다 놓기'}</div>
+    ${CLOUD?'<p class="hint">올린 파일은 이 브라우저에만 기억됩니다(다른 사람에게는 안 보임). 고친 파일은 같은 이름으로 다시 올리면 바뀝니다.<br>패널 파일(M110 등)은 상위 화면 파일(M100.js)을 같이 올려야 보입니다.</p>':`<p class="hint">크롬 · 엣지 기준. 연결한 폴더 · 넣은 파일은 기억합니다.<br>폴더 연결: 폴더에 새 화면 파일을 넣고 「다시 읽기」 · 파일 넣기: 받은 파일을 끌어다 놓기<br>패널 파일(M110 등)은 상위 화면 파일(M100.js)이 같이 있어야 보입니다.</p>`}</div></div>`;
+}
+function buildExport(){
+  const esc=c=>c.replace(/<\/script/gi,'<\\/script');
+  const blocks=LOADED.map(f=>`<script type="text/plain" data-file="${f.name}">${esc(f.code)}<`+`/script>`).join('\n');
+  return PRISTINE.replace('</head>', blocks+'\n</head>');
+}
+function exportOne(){
+  if(!LOADED.length) return;
+  const html=buildExport(), a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([html],{type:'text/html'})); a.download=(document.title||'기획서')+'.html'; a.click();
+}
+
+/* ── 상태 ── */
+let KEY='', G={}, GS={}, ZS={}, PS={}, CUR='', DES=false;
+const ls = { get:(k,d)=>{ try{ const v=localStorage.getItem(KEY+k); return v===null?d:JSON.parse(v); }catch(e){ return d; } }, set:(k,v)=>localStorage.setItem(KEY+k, JSON.stringify(v)) };
+const scr = id => SCREENS.find(s=>s.id===id);
+const baseOf = s => s.parent ? scr(s.parent) : s;
+const zCases = zn => zn.w ? [['ON',null],['OFF',OFF]] : zn.cases;
+const zIdx = (sid, zn) => { const i=zCases(zn).findIndex(c=>c[0]===ZS[sid+'.'+zn.z]); return i<0?0:i; };
+const Z = (z, sid) => { const b=baseOf(scr(sid||CUR)); const zn=(b.zones||[]).find(x=>x.z===z); return zn ? zCases(zn)[zIdx(b.id,zn)][0] : ''; };
+const pIdx = s => { const i=s.cases.findIndex(c=>c[0]===PS[s.id]); return i<0?0:i; };
+const P = () => { const s=scr(CUR); return s.parent ? s.cases[pIdx(s)][0] : ''; };
+const save = () => { ls.set('zs',ZS); ls.set('ps',PS); ls.set('gs',GS); ls.set('cur',CUR); ls.set('des',DES); };
+const gDefs = b => (b && b.globals) || CFG.globals || [];
+const scrW = () => baseOf(scr(CUR)).width || CFG.width || 1344;
+function loadG(){ const b=baseOf(scr(CUR)), s=GS[b.id]||{}; G={}; for(const g of gDefs(b)) G[g.k]=g.opts.includes(s[g.k])?s[g.k]:g.opts[0]; }
+function start(){
+  STARTED=true; KEY='spec:v1:';
+  GS=ls.get('gs',{});
+  ZS=ls.get('zs',{}); PS=ls.get('ps',{}); CUR=ls.get('cur',SCREENS[0].id); if(!scr(CUR)) CUR=SCREENS.find(s=>!s.parent).id; DES=ls.get('des',false);
+  if(ls.get('loff',false)) $('#nwrap').classList.add('l-off'); if(ls.get('roff',false)) $('#nwrap').classList.add('r-off');
+  $('#nscreen').innerHTML='<div id="npt"></div>';
+  render(); if(document.fonts) document.fonts.ready.then(fit);
+}
+
+
+/* ── 프로토타입 모드: 화면 안을 누르면 링크대로 이동 ──
+   링크 적는 법 ① 마크업에 data-go="J200" (선택: data-set='{"영역키":"케이스"}' · data-setg='{"plan":"Premium"}')
+              ② 화면 파일에 links: [{sel:'선택자' | root=>요소, go:'J200', set:{…}, setG:{…}, case:'패널 케이스', t:'설명용 이름'}]
+   이동할 때 같은 이름의 공통 상태(가입 상품 등)는 그대로 이어진다. 패널에서 패널 밖을 누르면 상위 화면으로 돌아간다. */
+let PROTO = false, HIST = [];
+const pj = s => { try{ return s ? JSON.parse(s) : null; }catch(e){ return null; } };
+function linkEls(){
+  const s=scr(CUR), root=$('#nscreen'), out=[];
+  root.querySelectorAll('[data-go]').forEach(el=>{ if(vis(el)) out.push({el, go:el.dataset.go, set:pj(el.dataset.set), setG:pj(el.dataset.setg), t:''}); });
+  for(const l of (s.links||[])){ let els=[]; try{ els = typeof l.sel==='function' ? [].concat(l.sel(root)||[]) : [...root.querySelectorAll(l.sel)]; }catch(e){}
+    els.filter(vis).forEach(el=>out.push({el, go:l.go, set:l.set, setG:l.setG, case:l.case, t:l.t||''})); }
+  return out;
+}
+function navigate(l){
+  const t=scr(l.go); if(!t){ vtoast(`${l.go} 화면 파일이 없어요`); return; }
+  const fromG={...G}; HIST.push(CUR); CUR=t.id;
+  const b=baseOf(t), gs=(GS[b.id]=GS[b.id]||{});
+  for(const g of gDefs(b)) if(g.opts.includes(fromG[g.k])) gs[g.k]=fromG[g.k];
+  for(const k in (l.setG||{})) gs[k]=l.setG[k];
+  for(const k in (l.set||{})) ZS[b.id+'.'+k]=l.set[k];
+  if(l.case && t.parent) PS[t.id]=l.case;
+  render(); window.scrollTo({top:0});
+}
+function back(){ if(!HIST.length) return; CUR=HIST.pop(); render(); }
+function togProto(){ if(!SCREENS.length) return; PROTO=!PROTO; if(!PROTO) HIST=[]; render(); }
+function markLinks(){ document.querySelectorAll('#nscreen .is-lk').forEach(e=>e.classList.remove('is-lk')); if(PROTO) linkEls().forEach(l=>l.el.classList.add('is-lk')); }
+function flashLinks(){
+  const sc=$('#nscreen'), B=sc.getBoundingClientRect(), o=$('#nfl'); if(o) o.remove();
+  const L=document.createElement('div'); L.id='nfl';
+  for(const l of linkEls()){ const r=l.el.getBoundingClientRect(); L.insertAdjacentHTML('beforeend',`<span style="left:${r.left-B.left-3}px;top:${r.top-B.top-3}px;width:${r.width+6}px;height:${r.height+6}px"></span>`); }
+  sc.appendChild(L); setTimeout(()=>L.remove(), 800);
+}
+function vtoast(t){ const d=document.createElement('div'); d.className='vtoast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(), 2200); }
+const linkLabel = l => (l.t || (l.el.getAttribute('aria-label')||'') || l.el.textContent || '').replace(/\s+/g,' ').trim().slice(0,28) || '(이름 없는 요소)';
+function linkDesc(){
+  const seen=new Set(), rows=[];
+  for(const l of linkEls()){ const k=linkLabel(l)+'>'+l.go; if(seen.has(k)) continue; seen.add(k); const t=scr(l.go);
+    rows.push(`「${linkLabel(l)}」 → <b>${l.go}</b> ${t?(t.name||''):'<i>(파일 없음)</i>'}${l.setG?' · '+Object.values(l.setG).join(' · '):''}${l.set?' · '+Object.values(l.set).join(' · '):''}`); }
+  const s=scr(CUR); if(s.parent) rows.push(`패널 밖을 누르면 → <b>${s.parent}</b> ${scr(s.parent).name||''}`);
+  return rows.length ? `<div class="it"><h6><i class="c">이동</i>누르면 이동</h6><ul>${rows.map(x=>`<li>${x}</li>`).join('')}</ul></div>` : '';
+}
+
+/* ── 그리기 ── */
+function renderScreen(){
+  const s=scr(CUR), b=baseOf(s), pt=$('#npt');
+  pt.style.width=scrW()+'px';
+  try{
+    pt.innerHTML = typeof b.html==='function' ? b.html(G) : (b.html||'');
+    for(const zn of (b.zones||[])){
+      const el=pt.querySelector(`[data-z="${zn.z}"]`); if(!el) continue;
+      const c=zCases(zn)[zIdx(b.id,zn)]; if(!c[1]) continue;
+      let h=c[1](el.outerHTML, G); if(!/^\s*<\w+[^>]*data-z=/.test(h)) h=h.replace(/^\s*<(\w+)/, `<$1 data-z="${zn.z}"`);
+      el.outerHTML=h;
+    }
+    if(b.after) b.after(pt, G);
+    if(s.parent && s.after) s.after(pt, G);
+  }catch(e){ pt.innerHTML=`<div style="padding:40px;color:#C9281F">${s.file}: ${e.message}</div>`; }
+  const old=$('#nover'); if(old) old.remove();
+  if(s.parent){
+    const pl=s.place||{type:'below'}, d=document.createElement('div'); d.id='nover';
+    let inner=''; try{ inner=s.cases[pIdx(s)][1](G); }catch(e){ inner=`<div style="padding:20px;color:#C9281F">${s.file}: ${e.message}</div>`; }
+    d.innerHTML = pl.type==='drawer'
+      ? `<div style="position: absolute; inset: 0; z-index: 39; background: rgba(16,22,40,.42);"></div><div class="np" style="position: absolute; z-index: 40; top: 0; right: 0; width: ${pl.width||440}px; background: #FFFFFF; box-shadow: -12px 0 32px rgba(16,22,40,.2);">${inner}</div>`
+      : `<div class="np" style="position: absolute; z-index: 40; width: ${pl.width||600}px; background: #FFFFFF; border-radius: 18px; box-shadow: 0 16px 40px rgba(31,38,51,.18), inset 0 0 0 1px #E3E8F1;">${inner}</div>`;
+    (pl.type==='drawer' ? $('#nscreen') : pt).appendChild(d);
+  }
+}
+function fit(){
+  const sc=$('#nscreen'), pt=$('#npt'); if(!pt||!sc.offsetParent) return;
+  const W=scrW(), z=Math.min(1, sc.clientWidth/W);
+  pt.style.transform=`scale(${z})`; sc.style.height=Math.ceil(pt.offsetHeight*z)+'px';
+  place(z); markers();
+}
+function place(z){
+  const s=scr(CUR), ov=$('#nover'); if(!s||!s.parent||!ov) return;
+  const p=ov.querySelector('.np'), pl=s.place||{type:'below'}, pt=$('#npt'), B=pt.getBoundingClientRect(), W=scrW();
+  if(pl.type==='drawer'){ Object.assign(p.style,{transformOrigin:'top right',transform:`scale(${z})`,height:($('#nscreen').clientHeight/z)+'px'}); return; }
+  const a=pl.anchor && pt.querySelector(pl.anchor);
+  if(!a || !vis(a)){ Object.assign(p.style,{top:'100px',left:(W-(pl.width||600))/2+'px'}); return; }
+  const r=a.getBoundingClientRect(), l=(r.left-B.left)/z, rr=(r.right-B.left)/z, b=(r.bottom-B.top)/z, w=pl.align==='match'?(rr-l):(pl.width||600);
+  p.style.width=w+'px'; p.style.top=(b+(pl.gap||10))+'px';
+  p.style.left=(pl.align==='right'?rr-w:pl.align==='center'?(l+rr)/2-w/2:l)+'px';
+}
+const vis = el => el && el.getClientRects().length>0 && getComputedStyle(el).display!=='none';
+function dItems(){
+  const s=scr(CUR), root=$('#nscreen');
+  const list=(s.desc||[]).map(it=>{ let el=null; try{ el=!it.sel?null:(typeof it.sel==='function'?it.sel(root):root.querySelector(it.sel)); }catch(e){} return {...it, el}; });
+  let n=0; return list.filter(it=>!it.sel||vis(it.el)).map(it=>({...it, n: it.sel?++n:0}));
+}
+function markers(){
+  const sc=$('#nscreen'), old=$('#nmk'); if(old) old.remove(); if(!DES) return;
+  const B=sc.getBoundingClientRect(), L=document.createElement('div'); L.id='nmk';
+  for(const it of dItems()){ if(!it.n) continue; const r=it.el.getBoundingClientRect();
+    L.insertAdjacentHTML('beforeend',`<span class="mkb" data-n="${it.n}" style="left:${r.left-B.left-4}px;top:${r.top-B.top-4}px;width:${r.width+8}px;height:${r.height+8}px"></span><span class="mk" style="left:${Math.max(4,r.left-B.left-10)}px;top:${Math.max(4,r.top-B.top-10)}px">${it.n}</span>`); }
+  sc.appendChild(L);
+}
+function dHl(n){ document.querySelectorAll('#nmk .mkb').forEach(e=>e.classList.toggle('on', +e.dataset.n===n)); }
+function drawList(){
+  $('#nlist').innerHTML = `<div class="sh"><b>화면 리스트</b><small>${CFG.idNote||'화면ID 임시'}</small></div>`+
+    SCREENS.map(s=>`<button class="scr ${s.id===CUR?'on':''} ${s.parent?'sub':''}" onclick="go('${s.id}')"><span class="sid">${s.id}</span>${s.name||''}</button>`).join('')+
+    (ERRS.length?`<div class="errs">${ERRS.join('<br>')}</div>`:'');
+  const s=scr(CUR);
+  $('#nbar').innerHTML = `${PROTO&&HIST.length?'<button class="bk" onclick="back()">← 뒤로</button>':''}<span class="sid">${s.id}</span><b>${s.name||''}</b><small>${s.sub||(s.parent?s.parent+' 위에 뜨는 패널':'')}</small>${PROTO?'<span class="pt-on">프로토타입 · 화면을 눌러 이동</span>':''}<button class="fs" onclick="togFull()">⛶ 전체화면 <small style="color:#7f8aa0;margin-left:4px">F</small></button>`;
+}
+function globBlock(){
+  const gd=gDefs(baseOf(scr(CUR))); if(!gd.length) return '';
+  return `<div class="sz glob">${gd.map(g=>`<div class="gl">${g.name}</div><div class="chips">${g.opts.map(o=>`<button class="chip ${G[g.k]===o?'on':''}" onclick="setG('${g.k}','${o}')">${o}</button>`).join('')}</div>`).join('')}</div>`;
+}
+function drawCases(){
+  const s=scr(CUR);
+  if(s.parent) return `<div class="sh"><b>${s.id} · ${s.name||''}</b></div>${globBlock()}
+    <div class="sz"><h5>이 화면 케이스<span>${s.cases.length}개</span></h5><div class="chips">${s.cases.map((c,i)=>`<button class="chip ${pIdx(s)===i?'on':''}" onclick="setP(${i})">${c[0]}</button>`).join('')}</div></div>`;
+  const zs=s.zones||[], ws=zs.filter(z=>z.w), cs=zs.filter(z=>!z.w && z.cases.length>1);
+  return `<div class="sh"><b>영역별 케이스</b><div class="btns">${ws.length?'<button onclick="allOff()">위젯 전체 OFF</button>':''}<button onclick="resetZ()">모두 기본으로</button></div></div>${globBlock()}
+    ${cs.map(z=>`<div class="sz"><h5>${z.name}<span>${z.fixed?'고정':z.cases.length+'개'}</span></h5><div class="chips">${z.cases.map((c,i)=>`<button class="chip ${zIdx(s.id,z)===i?'on':''} ${c[0]==='OFF'?'off':''}" onclick="setZ('${z.z}',${i})">${c[0]}</button>`).join('')}</div></div>`).join('')}
+    ${ws.length?`<div class="sz"><h5>${s.wTitle||CFG.wTitle||'위젯 ON / OFF'}<span>${ws.filter(z=>zIdx(s.id,z)===0).length} / ${ws.length} 켜짐</span></h5><div class="wgr">${ws.map(z=>`<button class="wrow" onclick="setZ('${z.z}',${zIdx(s.id,z)===0?1:0})"><span>${z.name}</span><i class="sw ${zIdx(s.id,z)===0?'on':''}"></i></button>`).join('')}</div></div>`:''}`;
+}
+function drawDesc(){
+  const s=scr(CUR), b=baseOf(s), st=gDefs(b).map(g=>G[g.k]);
+  for(const z of (b.zones||[])){ const i=zIdx(b.id,z); if(i>0) st.push(z.name.replace(/ \(.*\)/,'')+' '+zCases(z)[i][0]); }
+  if(s.parent) st.push(P());
+  return `<div class="sh"><b>DESCRIPTION</b></div><div class="dhead"><span class="sid">${s.id}</span><b>${s.name||''}</b><p>${st.join(' · ')}</p></div>
+    <div class="dsc">${dItems().map(it=>{ let d=[]; try{ d=typeof it.d==='function'?it.d(G):(it.d||[]); }catch(e){ d=['설명 오류: '+e.message]; }
+      return `<div class="it" ${it.n?`onmouseenter="dHl(${it.n})" onmouseleave="dHl()"`:''}><h6>${it.n?`<i>${it.n}</i>`:'<i class="c">공통</i>'}${it.t}</h6><ul>${d.map(x=>`<li>${x}</li>`).join('')}</ul></div>`; }).join('')}${linkDesc()}</div>`;
+}
+function render(){
+  loadG();
+  const b=baseOf(scr(CUR)), t=b.title||CFG.title||(DIRH?DIRH.name:'')||'기획설계';
+  $('#ttl').textContent=t; $('#meta').textContent=b.meta||CFG.meta||''; document.title=t;
+  renderScreen(); drawList();
+  $('#nwrap').classList.toggle('des', DES); $('#dbtn').classList.toggle('on', DES);
+  fit();
+  $('#nside').innerHTML = DES ? drawDesc() : drawCases();
+  $('#pbtn').classList.toggle('on', PROTO);
+  markers(); markLinks(); save();
+}
+function go(id){ CUR=id; render(); }
+function setG(k,v){ const b=baseOf(scr(CUR)); (GS[b.id]=GS[b.id]||{})[k]=v; render(); }
+function setZ(z,i){ const b=baseOf(scr(CUR)), zn=b.zones.find(x=>x.z===z); ZS[b.id+'.'+z]=zCases(zn)[i][0]; render(); }
+function setP(i){ const s=scr(CUR); PS[s.id]=s.cases[i][0]; render(); }
+function resetZ(){ const b=baseOf(scr(CUR)); for(const z of (b.zones||[])) delete ZS[b.id+'.'+z.z]; render(); }
+function allOff(){ const b=baseOf(scr(CUR)); for(const z of (b.zones||[])) if(z.w) ZS[b.id+'.'+z.z]='OFF'; render(); }
+function togDesign(){ if(!SCREENS.length) return; DES=!DES; render(); }
+function togFull(on){ if(!SCREENS.length) return; const c=document.body.classList; c.toggle('full', on===undefined?!c.contains('full'):on); fit(); window.scrollTo({top:0}); }
+function togSide(k){ const w=$('#nwrap'); w.classList.toggle(k+'-off'); if(KEY) ls.set(k+'off', w.classList.contains(k+'-off')); fit(); }
+// F5 · Ctrl+R = 페이지를 새로 열지 않고 「다시 읽기」 (권한을 다시 묻지 않음). Ctrl+F5 · Ctrl+Shift+R = 진짜 새로고침
+document.addEventListener('keydown', e => {
+  if(document.body.classList.contains('emb')) return;
+  const f5 = e.key==='F5' && !e.ctrlKey && !e.shiftKey, cr = (e.ctrlKey||e.metaKey) && !e.shiftKey && (e.key==='r'||e.key==='R'||e.key==='ㄱ');
+  if(f5||cr){ e.preventDefault(); reread(); }
+}, true);
+document.addEventListener('keydown', e => {
+  if(e.key==='Escape' && document.body.classList.contains('full')) return togFull(false);
+  if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if(e.key==='f'||e.key==='F'||e.key==='ㄹ'){ e.preventDefault(); togFull(); }
+});
+$('#nscreen').addEventListener('click', e => {
+  if(e.target.closest('#npt a, #npt button, #nover a, #nover button')) e.preventDefault();
+  if(!PROTO || !SCREENS.length) return;
+  const hits=linkEls().filter(l=>l.el.contains(e.target)).sort((x,y)=>x.el.contains(y.el)?1:-1);
+  if(hits.length) return navigate(hits[0]);
+  const s=scr(CUR); if(s.parent && !e.target.closest('#nover .np')) return navigate({go:s.parent});
+  flashLinks();
+});
+document.addEventListener('keydown', e => { if(PROTO && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && (e.key==='Backspace' || (e.altKey && e.key==='ArrowLeft'))){ e.preventDefault(); back(); } });
+addEventListener('resize', fit);
+
+/* ── 시작: 내보낸 한 파일이면 안에 든 화면을, 아니면 지난번 연결한 폴더 · 파일을 읽는다 ── */
+(async () => {
+  const emb=[...document.querySelectorAll('script[type="text/plain"][data-file]')].map(s=>({name:s.dataset.file, code:s.textContent}));
+  if(emb.length){ document.body.classList.add('emb'); loadFiles(emb); return; }
+  showConnect(false);
+  if(CLOUD){ try{ const m=await Promise.race([getH('mem'), new Promise(r=>setTimeout(()=>r(null),1500))]); if(m && m.length) loadFiles(m.map(f=>({...f, mem:true}))); }catch(e){} return; }
+  try{ const t=new Promise(r=>setTimeout(()=>r(null),1500)); DIRH=(await Promise.race([getH('dir'),t]))||null; FILEH=(await Promise.race([getH('files'),t]))||[]; }catch(e){}
+  if(!DIRH && !FILEH.length) return;
+  if(await granted()) reread(); else showConnect(true);
+})();
+</script>
+</body>
+</html>
