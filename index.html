@@ -486,8 +486,11 @@ async function liveDone(){
 }
 if(!EMB && !CLOUD){
   PROBING=true; let h='', t=Date.now();
-  for(const L of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') for(let n=100;n<=990;n+=10){ const nm=L+n+'.js'; h+='<script>__cur='+JSON.stringify(nm)+'<\/script><script src="'+nm+'?t='+t+'"><\/script>'; }
-  document.write(h+'<script>liveDone()<\/script>');
+  // 1차: 10 단위(A100 ~ Z990) / 2차: 찾은 화면의 백 단위 안에서 1 단위(예: O220 이 있으면 O201 ~ O299) — 패널 O221 같은 번호도 읽는다
+  const tag=nm=>'<script>__cur='+JSON.stringify(nm)+'<\/script><script src="'+nm+'?t='+t+'"><\/script>';
+  for(const L of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') for(let n=100;n<=990;n+=10) h+=tag(L+n+'.js');
+  window.liveProbe2=()=>{ let h2=''; const hs=new Set(Object.keys(LIVE_PRE).map(k=>k.slice(0,2))); for(const p of hs) for(let n=1;n<=99;n++) if(n%10) h2+=tag(p+String(n).padStart(2,'0')+'.js'); document.write(h2+'<script>liveDone()<\/script>'); };
+  document.write(h+'<script>liveProbe2()<\/script>');
 } else startNormal();
 async function startNormal(){
   const emb=[...document.querySelectorAll('script[type="text/plain"][data-file]')].map(s=>({name:s.dataset.file, code:s.textContent}));
