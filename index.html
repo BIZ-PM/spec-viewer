@@ -119,6 +119,8 @@ body.full .pmode{display:none}
 body.full .top,body.full .nbar,body.full .nlist,body.full .nside{display:none}
 body.full .nwrap{grid-template-columns:minmax(0,1fr);padding:0}
 body.full .fsx{display:block}
+/* 자동 읽기 모드: 폴더 연결 숨김 (파일 넣기 · 끌어다 놓기 = 다른 폴더 파일 추가, 비우기 = 추가한 파일만 빼기) */
+body.live button[onclick^="pickDir"] { display: none !important; }
 </style>
 </head>
 <body>
@@ -159,7 +161,8 @@ const OFF = () => '<div style="display: none;"></div>';
 let CFG = {}, SCREENS = [], LOADED = [], ERRS = [], FOLDER = '';
 let __cur = '';
 function config(o){ CFG = Object.assign({}, CFG, o); }
-function addScreen(o){ o.id = o.id || __cur.replace(/\.js$/i,''); o.file = __cur; SCREENS = SCREENS.filter(s=>s.id!==o.id); SCREENS.push(o); }
+let LIVE = false, PROBING = false; const LIVE_PRE = {};   // 자동 읽기 모드 (뷰어를 작업물 폴더에 두고 열 때)
+function addScreen(o){ if(PROBING){ LIVE_PRE[__cur]=o; return; } o.id = o.id || __cur.replace(/\.js$/i,''); o.file = __cur; SCREENS = SCREENS.filter(s=>s.id!==o.id); SCREENS.push(o); }
 addEventListener('error', e => { if(__cur) ERRS.push(`${__cur}: ${e.message}`); });
 
 /* ── 파일 읽기 — 폴더 연결 · 파일 넣기 둘 다. 화면ID 파일은 서로 독립이라 언제든 다시 읽어도 된다 ── */
@@ -183,7 +186,7 @@ function rebuild(){
   if(!STARTED) start(); else { if(!scr(CUR)) CUR=SCREENS.find(s=>!s.parent).id; render(); }
 }
 function loadFiles(files){ LOADED=files.filter(f=>/\.js$/i.test(f.name)); rebuild(); }
-function addFiles(files){ for(const f of files.filter(f=>/\.js$/i.test(f.name))){ LOADED=LOADED.filter(x=>x.name!==f.name); LOADED.push(f); } rebuild(); saveMem(); }
+function addFiles(files){ for(const f of files.filter(f=>/\.js$/i.test(f.name))){ if(LIVE && LOADED.some(x=>x.name===f.name && x.stub)) continue; LOADED=LOADED.filter(x=>x.name!==f.name); LOADED.push(LIVE?{name:f.name, code:f.code, extra:true}:f); } rebuild(); saveMem(); if(LIVE){ saveLive(); liveFold(); } }
 function updFold(){ const n=LOADED.length; $('#fold').innerHTML = (DIRH?`폴더 <b>${DIRH.name}</b> · `:'') + (n?`파일 ${n}개 · 화면 ${SCREENS.length}개`:''); }
 const idb = (mode, fn) => new Promise((res, rej) => { const o=indexedDB.open('b00-spec-viewer',1); o.onupgradeneeded=()=>o.result.createObjectStore('h'); o.onerror=()=>rej(o.error);
   o.onsuccess=()=>{ const tx=o.result.transaction('h',mode), r=fn(tx.objectStore('h')); tx.oncomplete=()=>res(r&&r.result); tx.onerror=()=>rej(tx.error); }; });
@@ -198,6 +201,7 @@ async function readAll(){
 }
 async function granted(){ for(const h of [DIRH, ...FILEH].filter(Boolean)){ try{ if(await h.queryPermission({mode:'read'})!=='granted') return false; }catch(e){ return false; } } return true; }
 async function reread(){
+  if(LIVE) return location.reload();
   if(CLOUD) return rebuild();
   if(!DIRH && !FILEH.length) return rebuild();
   if(!(await granted())) return showConnect(true);
@@ -210,7 +214,7 @@ async function pickDir(){
   try{ DIRH=await showDirectoryPicker({id:'spec-folder', mode:'read'}); await saveH(); reread(); }catch(e){}
 }
 async function pickFiles(){
-  if(CLOUD || !window.showOpenFilePicker) return $('#ffi').click();
+  if(CLOUD || LIVE || !window.showOpenFilePicker) return $('#ffi').click();
   try{ const hs=await showOpenFilePicker({id:'spec-files', multiple:true, types:[{description:'화면 파일', accept:{'text/javascript':['.js']}}]}); await addHandles(hs); }catch(e){}
 }
 async function addHandles(hs){
@@ -220,6 +224,7 @@ async function addHandles(hs){
 }
 let clrT=0;
 async function clearAll(){
+  if(LIVE){ if(!LOADED.some(f=>f.extra)) return; if(!confirm('끌어다 넣은 파일을 뺄까요? (이 폴더에 있는 파일은 그대로 열려요)')) return; LOADED=LOADED.filter(f=>!f.extra); saveLive(); rebuild(); return liveFold(); }
   if(CLOUD){ const b=$('#clr'); if(!clrT){ b.textContent='한 번 더 누르면 비움'; clrT=setTimeout(()=>{ clrT=0; b.textContent='비우기'; },3000); return; } clearTimeout(clrT); clrT=0; b.textContent='비우기'; LOADED=[]; await saveMem(); return rebuild(); }
   if(!confirm('연결한 폴더와 넣은 파일을 모두 비울까요?')) return; DIRH=null; FILEH=[]; await saveH(); LOADED=[]; rebuild(); }
 const memRead = async list => Promise.all([...list].map(async f=>({name:f.name, code:await f.text(), mem:true})));
@@ -233,7 +238,7 @@ addEventListener('dragover', e=>e.preventDefault());
 addEventListener('drop', async e => {
   e.preventDefault(); dragN=0; document.body.classList.remove('dragging'); if(document.body.classList.contains('emb')) return;
   const items=[...e.dataTransfer.items], plain=[...e.dataTransfer.files];
-  const hp=items.map(it=>!CLOUD && it.getAsFileSystemHandle ? it.getAsFileSystemHandle() : null);
+  const hp=items.map(it=>!CLOUD && !LIVE && it.getAsFileSystemHandle ? it.getAsFileSystemHandle() : null);
   const ents=items.map(it=>it.webkitGetAsEntry ? it.webkitGetAsEntry() : null);
   const hs=(await Promise.all(hp.map(p=>p&&p.catch(()=>null)))).filter(Boolean);
   if(hs.length){
@@ -258,7 +263,13 @@ function buildExport(){
   const blocks=LOADED.map(f=>`<script type="text/plain" data-file="${f.name}">${esc(f.code)}<`+`/script>`).join('\n');
   return PRISTINE.replace('</head>', blocks+'\n</head>');
 }
+async function liveExport(){
+  if(!window.showDirectoryPicker) return alert('이 브라우저에서는 내보내기를 할 수 없어요. 크롬 · 엣지를 쓰세요.');
+  alert('내보내려면 이 폴더를 한 번 골라 주세요. (화면 파일 원문을 읽어 한 파일에 담습니다)');
+  try{ DIRH=await showDirectoryPicker({id:'spec-folder', mode:'read'}); FILEH=[]; const files=await readAll(); if(!files.length) return; LOADED=[...files, ...LOADED.filter(f=>f.extra && !files.some(x=>x.name===f.name))]; LIVE=false; rebuild(); exportOne(); LIVE=true; }catch(e){}
+}
 function exportOne(){
+  if(LIVE) return liveExport();
   if(!LOADED.length) return;
   const html=buildExport(), a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([html],{type:'text/html'})); a.download=(document.title||'기획서')+'.html'; a.click();
 }
@@ -454,8 +465,31 @@ $('#nscreen').addEventListener('click', e => {
 document.addEventListener('keydown', e => { if(PROTO && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && (e.key==='Backspace' || (e.altKey && e.key==='ArrowLeft'))){ e.preventDefault(); back(); } });
 addEventListener('resize', fit);
 
-/* ── 시작: 내보낸 한 파일이면 안에 든 화면을, 아니면 지난번 연결한 폴더 · 파일을 읽는다 ── */
-(async () => {
+/* ── 시작 ──
+   ① 내보낸 한 파일이면 안에 든 화면을 연다.
+   ② PC에서 파일로 열었으면 먼저 「자동 읽기」: 이 HTML과 같은 폴더의 화면ID 파일(대문자 1자 + 100~990, 10 단위: M100 · M110 …)을
+      script 태그로 직접 읽는다. 권한을 묻지 않고, 새로고침(F5)마다 최신 파일을 읽는다. 하나라도 있으면 자동 읽기 모드.
+   ③ 없으면(뷰어 폴더에서 연 경우 등) 예전처럼 지난번 연결한 폴더 · 파일을 읽는다. */
+const EMB = document.querySelector('script[type="text/plain"][data-file]');
+// 끌어다 넣은 파일(다른 폴더)은 이 뷰어 사본(경로)별로 사본을 기억 → 새로고침해도 남는다. 원본이 바뀌면 다시 끌어다 놓는다
+const LIVE_KEY = 'live:' + location.pathname;
+const saveLive = () => idb('readwrite', s=>s.put(LOADED.filter(f=>f.extra).map(f=>({name:f.name, code:f.code})), LIVE_KEY)).catch(()=>{});
+function liveFold(){ const n=LOADED.filter(f=>f.stub).length, x=LOADED.filter(f=>f.extra).length; $('#fold').innerHTML='<b>자동 읽기</b> · 이 폴더 '+n+'개'+(x?' + 끌어다 넣은 파일 '+x+'개':'')+' · 화면 '+SCREENS.length+'개'; }
+async function liveDone(){
+  PROBING=false; __cur='';
+  const names=Object.keys(LIVE_PRE).sort();
+  if(!names.length) return startNormal();
+  LIVE=true; document.body.classList.add('live'); DIRH=null; FILEH=[];
+  let extra=[]; try{ extra=(await Promise.race([getH(LIVE_KEY), new Promise(r=>setTimeout(()=>r(null),1500))]))||[]; }catch(e){}
+  loadFiles([...names.map(n=>({name:n, code:'addScreen(LIVE_PRE['+JSON.stringify(n)+'])', stub:true})), ...extra.filter(f=>!names.includes(f.name)).map(f=>({...f, extra:true}))]);
+  liveFold();
+}
+if(!EMB && !CLOUD){
+  PROBING=true; let h='', t=Date.now();
+  for(const L of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') for(let n=100;n<=990;n+=10){ const nm=L+n+'.js'; h+='<script>__cur='+JSON.stringify(nm)+'<\/script><script src="'+nm+'?t='+t+'"><\/script>'; }
+  document.write(h+'<script>liveDone()<\/script>');
+} else startNormal();
+async function startNormal(){
   const emb=[...document.querySelectorAll('script[type="text/plain"][data-file]')].map(s=>({name:s.dataset.file, code:s.textContent}));
   if(emb.length){ document.body.classList.add('emb'); loadFiles(emb); return; }
   showConnect(false);
@@ -463,7 +497,7 @@ addEventListener('resize', fit);
   try{ const t=new Promise(r=>setTimeout(()=>r(null),1500)); DIRH=(await Promise.race([getH('dir'),t]))||null; FILEH=(await Promise.race([getH('files'),t]))||[]; }catch(e){}
   if(!DIRH && !FILEH.length) return;
   if(await granted()) reread(); else showConnect(true);
-})();
+}
 </script>
 </body>
 </html>
