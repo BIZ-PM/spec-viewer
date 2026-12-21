@@ -12,24 +12,49 @@
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--txt);font-family:Pretendard,'Noto Sans KR',system-ui,sans-serif;font-size:14px;line-height:1.5}
 button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
-.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:22px 32px 14px}
-.top h1{font-size:22px;font-weight:800;letter-spacing:-.02em}
-.top p{color:var(--sub);font-size:13px;margin-top:2px}
+.top{position:sticky;top:0;z-index:80;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:16px;padding:10px 16px;height:58px}
+.hleft{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+/* 기획서 이름 — 눌러서 고침. 「한 파일로 내보내기」 파일 이름이 된다 */
+#dname{field-sizing:content;min-width:120px;max-width:100%;height:36px;padding:0 10px;border-radius:8px;border:1px solid transparent;background:none;color:#fff;font:800 17px Pretendard,'Noto Sans KR',sans-serif;outline:none}
+#dname:hover{border-color:var(--line)}#dname:focus{border-color:var(--acc);background:var(--frame)}
+.sbtn{display:none;flex:none;height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--frame);color:#c9d0dc;font-weight:700;font-size:13px}
+.sbtn:hover{color:#fff}
+body:has(.nwrap.l-off) .sbtn.hl,body:has(.nwrap.r-off.des) .sbtn.hr{display:inline-block}
+.tools{flex:none}
 .tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.tools .fold{font-size:12px;color:var(--sub);padding:0 6px}
-.tools .fold b{color:#f0b35a;font-weight:700}
+.xbtn{flex:none;height:30px;padding:0 10px;border-radius:7px;border:1px solid var(--line);color:var(--sub);font-size:12.5px;font-weight:700;white-space:nowrap}
+.xbtn:hover{background:var(--frame);color:#fff}
 .tools .tb{height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--frame);color:#c9d0dc;font-weight:700;font-size:13px}
 .tools .tb:hover{color:#fff}
 .dmode{height:38px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--frame);color:#c9d0dc;font-weight:800}
 .dmode:hover{color:#fff}.dmode.on{background:var(--red);border-color:var(--red);color:#fff}
-body.emb .tools .tb,body.emb .tools .fold{display:none}
+body.emb .lfoot,body.emb .xbtn{display:none}
 body.cloud .loc{display:none}
 body.sbx .sbx{display:none}
 
-.nwrap{padding:0 32px 40px;display:grid;grid-template-columns:var(--lw,210px) minmax(0,1fr) var(--rw,290px);gap:16px;align-items:start}
-.nwrap.l-off{--lw:44px}.nwrap.des{--rw:400px}.nwrap.r-off{--rw:44px!important}
-.nlist,.nside{position:sticky;top:12px;background:var(--frame);border:1px solid var(--line);border-radius:14px;padding:16px 10px;max-height:calc(100vh - 24px);overflow:auto}
+/* B안: 케이스는 화면 위 조작 줄로. 오른쪽 칸은 설계 모드(DESCRIPTION)에서만 */
+.nwrap{padding:0 16px 16px;display:grid;grid-template-columns:240px minmax(0,1fr);gap:12px;align-items:start}
+.nwrap .nside{display:none}
+.nwrap.des:not(.r-off){grid-template-columns:240px minmax(0,1fr) 400px}
+.nwrap.des:not(.r-off) .nside{display:block}
+.nwrap.l-off .nlist{display:none}
+.nwrap.l-off{grid-template-columns:minmax(0,1fr)}
+.nwrap.l-off.des:not(.r-off){grid-template-columns:minmax(0,1fr) 400px}
+.nlist,.nside{position:sticky;top:58px;background:var(--frame);border:1px solid var(--line);border-radius:14px;padding:16px 10px;max-height:calc(100vh - 74px);overflow:auto}
 .nside{padding:16px}
+/* ── 화면 리스트: 위 = 개수 · 검색 · 접기 / 가운데 = 폴더별 목록(한 줄, 넘치면 …) / 아래 = 읽은 상태 · 파일 도구 */
+.nlist{display:flex;flex-direction:column;padding:0;overflow:hidden;height:calc(100vh - 74px)}
+.lhead{display:flex;align-items:center;gap:6px;padding:10px 10px 8px}
+.lhead input{flex:1;min-width:0;height:30px;padding:0 10px;border-radius:7px;border:1px solid var(--line);background:#151920;color:var(--txt);font:inherit;font-size:12.5px;outline:none}
+.lhead input:focus{border-color:var(--acc)}.lhead input::placeholder{color:var(--mute)}
+.lhead .tg{position:static;flex:none;width:30px;height:30px}
+#nlist{flex:1;overflow:auto;padding:0 6px 10px}
+.lfoot{border-top:1px solid var(--line);padding:8px 12px 10px;font-size:11.5px;color:var(--mute)}
+.lfoot b{color:#f0b35a;font-weight:700}
+.ltools{display:flex;gap:2px;margin:4px -6px 0}
+.ltools button{padding:3px 6px;border-radius:5px;font-size:11.5px;color:var(--sub)}
+.ltools button:hover{color:#fff;background:#262d39}
+.lempty{padding:20px 8px;font-size:12px;color:var(--mute);text-align:center}
 .sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;padding:0 34px 10px 6px}
 .nside .sh{padding-left:0}
 .sh b{font-size:15px;color:#fff}.sh small{font-size:11px;color:var(--mute)}
@@ -37,26 +62,48 @@ body.sbx .sbx{display:none}
 .sh .btns button{font-size:12px;color:var(--sub);border:1px solid var(--line);border-radius:6px;padding:4px 8px;white-space:nowrap}
 .tg{position:absolute;top:12px;right:10px;width:26px;height:26px;border-radius:7px;border:1px solid var(--line);color:var(--sub);font-size:14px;line-height:1;z-index:2}
 .tg:hover{background:#262d39;color:#fff}
-.rail{display:none;width:100%;min-height:160px;flex-direction:column;align-items:center;gap:10px;padding:6px 0;color:var(--sub)}
-.rail span{writing-mode:vertical-rl;font-size:12.5px;font-weight:700;color:#c9d0dc}
-.nwrap.l-off .nlist{padding:10px 4px}.nwrap.r-off .nside{padding:10px 4px}
-.nwrap.l-off .nlist .tg,.nwrap.l-off #nlist,.nwrap.r-off .nside .tg,.nwrap.r-off #nside{display:none}
-.nwrap.l-off .nlist .rail,.nwrap.r-off .nside .rail{display:flex}
-.scr{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:9px 8px;border-radius:8px;font-size:13.5px;color:#c9d0dc;font-weight:600}
-.grp{display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:14px 6px 6px;font-size:12px;font-weight:800;color:var(--sub)}
-.grp:first-of-type{padding-top:2px}.grp:hover{color:#fff}
-.grp i{font-style:normal;display:inline-block;width:10px;transition:transform .15s}.grp.off i{transform:rotate(-90deg)}
+.grp{display:flex;align-items:center;gap:6px;width:100%;text-align:left;height:30px;margin-top:6px;padding:0 6px;font-size:12px;font-weight:800;color:var(--sub)}
+.grp:first-child{margin-top:0}.grp:hover{color:#fff}
+.grp i{font-style:normal;display:inline-block;width:10px;font-size:10px;transition:transform .15s}.grp.off i{transform:rotate(-90deg)}
 .grp small{margin-left:auto;font-weight:600;color:var(--mute)}
-.scr:hover{background:#242a35}.scr.sub{padding-left:22px;font-weight:500}.scr.on{background:var(--acc);color:#fff}
+.scr{display:flex;align-items:center;gap:10px;width:100%;height:32px;text-align:left;padding:0 8px 0 10px;border-radius:6px;font-size:13px;color:#c9d0dc;font-weight:500}
+.scr .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scr .sid{flex:none;width:36px;padding:0;background:none;color:var(--mute);font-weight:600}
+.scr:hover{background:#232935;color:#fff}
+.scr.on{background:#25304b;color:#fff;font-weight:700;box-shadow:inset 3px 0 0 var(--acc)}
+.scr.on .sid{color:#9fb4ff}
+.scr.sub{padding-left:24px}.scr.sub .sid::before{content:'└ ';color:#4a5263}
+.scr.sub .sid{width:48px}
 .sid{font:700 11px/1 ui-monospace,Consolas,monospace;padding:4px 6px;border-radius:5px;background:#2c3340;color:#f0b35a}
-.scr.on .sid{background:#fff;color:var(--acc)}
 .errs{margin:12px 6px 0;padding:10px;border-radius:8px;background:#3a1d1f;color:#ffb4b0;font-size:12px;line-height:1.6}
 
-.nstage{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#F4F6FA}
-.nbar{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--frame);border-bottom:1px solid var(--line);font-size:14px;min-height:51px}
-.nbar small{color:var(--mute);font-size:12px}
-.nbar .fs{margin-left:auto;height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--line);color:#c9d0dc;font-size:12.5px;font-weight:700}
-.nbar .fs:hover{background:#262d39;color:#fff}
+.nstage{overflow:clip;border:1px solid var(--line);background:#F4F6FA}
+/* 화면 위 브라우저 바 — ← = 프로토타입 뒤로, ↻ = 다시 읽기, 주소 칸 = 화면 파일의 url (없으면 화면ID · 이름) */
+.stk{position:sticky;top:58px;z-index:70}
+.cbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 18px;padding:8px 12px;background:var(--frame);border-bottom:1px solid var(--line)}
+.cbar:empty{display:none}
+.cc{display:flex;align-items:center;gap:8px;font-size:12.5px;position:relative}
+.cc .cl{color:var(--mute);font-weight:600;white-space:nowrap}
+.seg{display:inline-flex;background:#151920;border:1px solid var(--line);border-radius:7px;padding:2px}
+.seg button{height:24px;padding:0 10px;border-radius:5px;font-size:12.5px;color:var(--sub);font-weight:600;white-space:nowrap}
+.seg button:hover{color:#fff}.seg button.on{background:var(--acc);color:#fff}
+.cc select{height:30px;padding:0 28px 0 10px;border-radius:7px;border:1px solid var(--line);background:#151920 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23a3acbd' fill='none' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center;color:var(--txt);font:inherit;font-size:12.5px;appearance:none;max-width:260px}
+.cc select:focus{outline:none;border-color:var(--acc)}
+.cc .wb{height:30px;padding:0 10px;border-radius:7px;border:1px solid var(--line);background:#151920;color:var(--txt);font-size:12.5px}
+.cc .wb b{color:#9fb4ff}
+.wpop{display:none;position:absolute;top:36px;left:0;z-index:90;width:340px;padding:10px;border-radius:10px;background:#1f2530;border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.4)}
+.wpop.on{display:block}.wpop .wgr{margin-top:8px}
+.wpop .wt{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--sub)}
+.wpop .wt button{font-size:12px;color:var(--sub);text-decoration:underline}
+.cbar .rst{margin-left:auto;font-size:12px;color:var(--mute);text-decoration:underline}.cbar .rst:hover{color:#fff}
+.bbar{display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;background:#E6E9EF;border-bottom:1px solid #D3D8E1;color:#5F6980}
+.bbar .dt{display:flex;gap:6px;margin-right:6px}.bbar .dt i{width:11px;height:11px;border-radius:6px;background:#C5CBD6}
+.bbar button{width:26px;height:26px;border-radius:6px;font-size:15px;line-height:1;color:#5F6980}
+.bbar button:hover:not(:disabled){background:#D5DAE3;color:#1F2633}.bbar button:disabled{color:#B3BAC6;cursor:default}
+.bbar .url{flex:1;height:26px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:13px;background:#fff;font-size:12.5px;color:#3A4254;white-space:nowrap;overflow:hidden}
+.bbar .url .sid{font-size:10.5px;padding:3px 5px}
+.bbar .url small{color:#8A94A6;font-size:12px;overflow:hidden;text-overflow:ellipsis}
+body.full .bbar{display:none}
 #nscreen{position:relative;overflow:hidden;background:#F4F6FA}
 #npt{position:relative;margin:0 auto;transform-origin:0 0;color:#1F2633;font-family:Pretendard,'Noto Sans KR',system-ui,sans-serif;font-size:16px;line-height:1.55}
 #npt a{color:inherit;text-decoration:none}
@@ -109,9 +156,6 @@ body.sbx .sbx{display:none}
 .dropov{display:none;position:fixed;inset:12px;z-index:200;border:3px dashed var(--acc);border-radius:18px;background:rgba(53,87,232,.12);color:#fff;font-size:20px;font-weight:800;align-items:center;justify-content:center;pointer-events:none}
 body.dragging .dropov{display:flex}
 .pmode.on{background:var(--acc)!important;border-color:var(--acc)!important;color:#fff!important}
-.nbar .bk{height:30px;padding:0 12px;border-radius:8px;background:var(--acc);color:#fff;font-size:12.5px;font-weight:700}
-.nbar .pt-on{margin-left:auto;font-size:12px;color:#9fb4ff;font-weight:700}
-.nbar .pt-on+.fs{margin-left:8px}
 #nscreen .is-lk{cursor:pointer!important}
 #nfl{position:absolute;inset:0;pointer-events:none;z-index:70}
 #nfl span{position:absolute;border-radius:10px;background:rgba(53,87,232,.16);box-shadow:inset 0 0 0 2px rgba(53,87,232,.85);animation:nfl .8s ease-out forwards}
@@ -120,7 +164,7 @@ body.dragging .dropov{display:flex}
 body.full .pmode{display:none}
 .fsx{display:none;position:fixed;bottom:24px;right:24px;z-index:100;height:40px;padding:0 16px;border-radius:20px;background:rgba(18,21,28,.85);color:#fff;font-size:13.5px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.3)}
 .fsx small{color:#a3acbd;margin-left:4px}.fsx:hover{background:var(--acc)}
-body.full .top,body.full .nbar,body.full .nlist,body.full .nside{display:none}
+body.full .top,body.full .nlist,body.full .nside{display:none}
 body.full .nwrap{grid-template-columns:minmax(0,1fr);padding:0}
 body.full .fsx{display:block}
 /* 자동 읽기 모드: 폴더 연결 숨김 (파일 넣기 · 끌어다 놓기 = 다른 폴더 파일 추가, 비우기 = 추가한 파일만 빼기) */
@@ -129,23 +173,24 @@ body.live button[onclick^="pickDir"] { display: none !important; }
 </head>
 <body>
 <header class="top">
-  <div><h1 id="ttl">기획설계 뷰어</h1><p id="meta">화면ID 파일(M100.js …)을 넣으면 화면을 보여 줍니다</p></div>
-  <div class="tools"><span class="fold" id="fold"></span>
-    <button class="tb loc" onclick="pickDir()" title="설계 폴더 연결 · 바꾸기">폴더 연결</button>
-    <button class="tb" onclick="pickFiles()" title="화면ID 파일 추가 (끌어다 놓아도 됨)">파일 넣기</button>
-    <button class="tb" onclick="reread()" title="폴더 · 파일을 다시 읽음 (F5)">다시 읽기 <small style="color:#7f8aa0;margin-left:2px">F5</small></button>
-    <button class="tb" id="clr" onclick="clearAll()" title="연결한 폴더 · 넣은 파일 비우기">비우기</button>
-    <button class="tb sbx" onclick="exportOne()">한 파일로 내보내기</button>
-    <button class="dmode pmode" id="pbtn" onclick="togProto()" title="화면 안을 눌러 링크대로 이동 (뒤로: Backspace)">프로토타입</button>
-    <button class="dmode" id="dbtn" onclick="togDesign()">설계</button></div>
+  <div class="hleft"><button class="sbtn hl" onclick="togSide('l')" title="화면 리스트 펼치기">» 화면 리스트</button><input id="dname" spellcheck="false" title="기획서 이름 — 눌러서 고치기. 「한 파일로 내보내기」 파일 이름이 됩니다">
+    <button class="xbtn sbx" onclick="exportOne()" title="기획서 이름.html 로 다운로드">한 파일로 내보내기</button></div>
+  <div class="tools">
+    <button class="dmode" id="dbtn" onclick="togDesign()">설계</button>
+    <button class="dmode" onclick="togFull()" title="전체화면 (F · Esc)">⛶ 전체화면</button>
+    <button class="sbtn hr" id="hrb" onclick="togSide('r')" title="펼치기">« 케이스</button></div>
 </header>
 <button class="fsx" onclick="togFull(false)">✕ 닫기 <small>F · Esc</small></button>
 <input type="file" id="fin" webkitdirectory multiple hidden><input type="file" id="ffi" accept=".js" multiple hidden>
 <div class="dropov">여기에 놓으면 화면이 추가돼요</div>
 <div class="nwrap" id="nwrap">
-  <aside class="nlist"><button class="tg" onclick="togSide('l')" title="접기">«</button><button class="rail" onclick="togSide('l')" title="펼치기">»<span>화면 리스트</span></button><div id="nlist"></div></aside>
-  <div class="nstage"><div class="nbar" id="nbar"></div><div id="nscreen"><div id="npt"></div></div></div>
-  <aside class="nside"><button class="tg" onclick="togSide('r')" title="접기">»</button><button class="rail" onclick="togSide('r')" title="펼치기">«<span>케이스</span></button><div id="nside"></div></aside>
+  <aside class="nlist">
+    <div class="lhead"><input id="lq" placeholder="화면ID · 이름 검색" spellcheck="false"><button class="tg" onclick="togSide('l')" title="접기">«</button></div>
+    <div id="nlist"></div>
+    <div class="lfoot"><div id="fold"></div>
+      <div class="ltools"><button class="loc" onclick="pickDir()" title="설계 폴더 연결 · 바꾸기">폴더 연결</button><button onclick="pickFiles()" title="화면ID 파일 추가 (끌어다 놓아도 됨)">파일 넣기</button><button onclick="reread()" title="다시 읽기 (F5)">다시 읽기</button><button id="clr" onclick="clearAll()" title="넣은 파일 비우기">비우기</button></div></div></aside>
+  <div class="nstage"><div class="stk"><div class="cbar" id="ncase"></div><div class="bbar" id="bbar"></div></div><div id="nscreen"><div id="npt"></div></div></div>
+  <aside class="nside"><button class="tg" onclick="togSide('r')" title="접기">»</button><div id="nside"></div></aside>
 </div>
 
 <script>
@@ -168,7 +213,9 @@ let CFG = {}, SCREENS = [], LOADED = [], ERRS = [], FOLDER = '';
 let __cur = '';
 function config(o){ CFG = Object.assign({}, CFG, o); }
 let LIVE = false, PROBING = false; const LIVE_PRE = {};   // 자동 읽기 모드 (뷰어를 작업물 폴더에 두고 열 때)
-function addScreen(o){ if(PROBING){ LIVE_PRE[__cur]=o; return; }
+const LIVE_SRC = {};   // 새 형식 화면 파일의 원문 (자동 읽기 모드에서 내보내기용)
+function addScreen(o){ if(PROBING){ LIVE_PRE[__cur]=o; if(typeof o==='function') LIVE_SRC[__cur]='addScreen('+o+');\n'; return; }
+  if(typeof o==='function') o=o();
   const k=__cur.lastIndexOf('/'); o.id = o.id || __cur.slice(k+1).replace(/\.js$/i,''); o.file = __cur; o.group = k<0 ? '' : __cur.slice(0,k);
   if(SCREENS.some(s=>s.id===o.id)) ERRS.push(`${__cur}: 화면ID ${o.id}가 다른 파일과 겹칩니다`);
   SCREENS = SCREENS.filter(s=>s.id!==o.id); SCREENS.push(o); }
@@ -282,27 +329,53 @@ addEventListener('drop', async e => {
 });
 function showConnect(again, msg){
   STARTED=false;
-  $('#nbar').innerHTML='<b>설계 열기</b>'; $('#nlist').innerHTML='<div class="sh"><b>화면 리스트</b></div>'+(ERRS.length?`<div class="errs">${ERRS.join('<br>')}</div>`:''); $('#nside').innerHTML='';
+  $('#nlist').innerHTML='<div class="sh"><b>화면 리스트</b></div>'+(ERRS.length?`<div class="errs">${ERRS.join('<br>')}</div>`:''); $('#nside').innerHTML='';
   $('#nscreen').style.height=''; 
   $('#nscreen').innerHTML=`<div class="connect"><div class="box"><h2>설계를 열어 주세요</h2><p>${msg||(CLOUD?'화면ID <b>파일</b>(M100.js …)을 올리면 바로 열립니다.':'설계 <b>폴더</b>를 연결하거나, 화면ID <b>파일</b>(M100.js …)을 넣으면 바로 열립니다.')}</p>
     <div class="row"><button class="pri loc" onclick="pickDir()">폴더 연결</button><button class="pri" onclick="pickFiles()">파일 넣기</button>${again?'<button class="sec" onclick="reconnect()">지난번 설계 다시 열기</button>':''}</div>
     <div class="drop">${CLOUD?'또는 JS 파일을 화면 아무 곳에 끌어다 놓기 (여러 개 한 번에 가능)':'또는 폴더나 JS 파일을 화면 아무 곳에 끌어다 놓기'}</div>
     ${CLOUD?'<p class="hint">올린 파일은 이 브라우저에만 기억됩니다(다른 사람에게는 안 보임). 고친 파일은 같은 이름으로 다시 올리면 바뀝니다.<br>패널 파일(M110 등)은 상위 화면 파일(M100.js)을 같이 올려야 보입니다.</p>':`<p class="hint">크롬 · 엣지 기준. 연결한 폴더 · 넣은 파일은 기억합니다.<br>폴더 연결: 폴더에 새 화면 파일을 넣고 「다시 읽기」 · 파일 넣기: 받은 파일을 끌어다 놓기<br>패널 파일(M110 등)은 상위 화면 파일(M100.js)이 같이 있어야 보입니다.</p>`}</div></div>`;
 }
-function buildExport(){
+function buildExport(list){ list=list||LOADED;
   const esc=c=>c.replace(/<\/script/gi,'<\\/script');
-  const blocks=LOADED.map(f=>`<script type="text/plain" data-file="${f.name}">${esc(f.code)}<`+`/script>`).join('\n');
-  return PRISTINE.replace('</head>', blocks+'\n</head>');
+  const blocks=list.map(f=>`<script type="text/plain" data-file="${f.name}">${esc(f.code)}<`+`/script>`).join('\n');
+  const nm=docName().replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+  return PRISTINE.replace('</head>', '<meta name="spec-doc" content="'+nm+'">\n'+blocks+'\n</head>');
 }
+// 자동 읽기 모드는 화면 파일 원문이 없어 이 폴더를 한 번 골라야 한다. 고른 폴더는 기억해 다음부터는 바로 내보낸다.
+// (예전: 안내 alert 를 먼저 띄워 → 누른 지 5초가 지나면 크롬이 폴더 고르기 창을 막아 아무 일도 안 일어났음)
+const LIVE_DIR_KEY = 'livedir:' + location.pathname;
+const HERE = decodeURIComponent(location.pathname).split('/').slice(-2)[0];
 async function liveExport(){
-  if(!window.showDirectoryPicker) return alert('이 브라우저에서는 내보내기를 할 수 없어요. 크롬 · 엣지를 쓰세요.');
-  alert('내보내려면 이 폴더를 한 번 골라 주세요. (화면 파일 원문을 읽어 한 파일에 담습니다)');
-  try{ DIRH=await showDirectoryPicker({id:'spec-folder', mode:'read'}); FILEH=[]; const files=await readAll(); if(!files.length) return; LOADED=[...files, ...LOADED.filter(f=>f.extra && !files.some(x=>x.name===f.name))]; LIVE=false; rebuild(); exportOne(); LIVE=true; }catch(e){}
+  if(!window.showDirectoryPicker) return alert('이 브라우저에서는 내보낼 수 없습니다. 크롬 · 엣지를 쓰십시오.');
+  let d=null;
+  try{ const h=await getH(LIVE_DIR_KEY); if(h && (await h.requestPermission({mode:'read'}))==='granted') d=h; }catch(e){}
+  if(!d){
+    vtoast('「'+HERE+'」 폴더를 고르십시오');
+    try{ d=await showDirectoryPicker({id:'spec-export', mode:'read'}); }
+    catch(e){ if(e.name!=='AbortError') alert('폴더를 열 수 없습니다: '+e.message); return; }
+  }
+  const was={DIRH, FILEH, LOADED}; DIRH=d; FILEH=[];
+  try{
+    const files=await readAll();
+    if(!files.some(x=>/^([^/]+\/)?[A-Z]\d{3}\.js$/.test(x.name))){ DIRH=was.DIRH; FILEH=was.FILEH; return alert('「'+d.name+'」 폴더에 화면ID 파일이 없습니다. 「'+HERE+'」 폴더를 고르십시오.'); }
+    idb('readwrite', st=>st.put(d, LIVE_DIR_KEY)).catch(()=>{});
+    LOADED=[...files, ...LOADED.filter(f=>f.extra && !files.some(x=>x.name===f.name))]; LIVE=false; rebuild(); exportOne();
+  }catch(e){ alert('내보내기 실패: '+e.message); }
+  finally{ LIVE=true; DIRH=was.DIRH; FILEH=was.FILEH; LOADED=was.LOADED; rebuild(); liveFold(); }
 }
 function exportOne(){
-  if(LIVE) return liveExport();
+  if(LIVE){
+    // 이 폴더 화면 파일이 모두 새 형식이면 원문을 이미 갖고 있어 바로 내려받는다
+    const st=LOADED.filter(f=>f.stub && f.name!==FD);
+    if(st.length && st.every(f=>f.src)) return download(buildExport(LOADED.map(f=>({name:f.name, code:f.src||f.code}))));
+    return liveExport();
+  }
   if(!LOADED.length) return;
-  const html=buildExport(), a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([html],{type:'text/html'})); a.download=(document.title||'기획서')+'.html'; a.click();
+  download(buildExport());
+}
+function download(html){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([html],{type:'text/html'})); a.download=docName().replace(/[\\/:*?"<>|]/g,'_')+'.html'; a.click();
 }
 
 /* ── 상태 ── */
@@ -333,7 +406,8 @@ function start(){
    링크 적는 법 ① 마크업에 data-go="J200" (선택: data-set='{"영역키":"케이스"}' · data-setg='{"plan":"Premium"}')
               ② 화면 파일에 links: [{sel:'선택자' | root=>요소, go:'J200', set:{…}, setG:{…}, case:'패널 케이스', t:'설명용 이름'}]
    이동할 때 같은 이름의 공통 상태(가입 상품 등)는 그대로 이어진다. 패널에서 패널 밖을 누르면 상위 화면으로 돌아간다. */
-let PROTO = false, HIST = [];
+let HIST = [];   // B안: 기본 = 프로토타입(누르면 이동). 「설계」를 켜면 이동을 끈다
+const PROTO_ON = () => !DES;
 const pj = s => { try{ return s ? JSON.parse(s) : null; }catch(e){ return null; } };
 function linkEls(){
   const s=scr(CUR), root=$('#nscreen'), out=[];
@@ -353,8 +427,7 @@ function navigate(l){
   render(); window.scrollTo({top:0});
 }
 function back(){ if(!HIST.length) return; CUR=HIST.pop(); render(); }
-function togProto(){ if(!SCREENS.length) return; PROTO=!PROTO; if(!PROTO) HIST=[]; render(); }
-function markLinks(){ document.querySelectorAll('#nscreen .is-lk').forEach(e=>e.classList.remove('is-lk')); if(PROTO) linkEls().forEach(l=>l.el.classList.add('is-lk')); }
+function markLinks(){ document.querySelectorAll('#nscreen .is-lk').forEach(e=>e.classList.remove('is-lk')); if(PROTO_ON()) linkEls().forEach(l=>l.el.classList.add('is-lk')); }
 function flashLinks(){
   const sc=$('#nscreen'), B=sc.getBoundingClientRect(), o=$('#nfl'); if(o) o.remove();
   const L=document.createElement('div'); L.id='nfl';
@@ -429,24 +502,52 @@ function dHl(n){ document.querySelectorAll('#nmk .mkb').forEach(e=>e.classList.t
 let GF = {};   // 접은 폴더
 const hq = t => String(t).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
 function togGrp(g){ GF[g]=!GF[g]; if(!GF[g]) delete GF[g]; if(KEY) ls.set('gfold',GF); drawList(); }
+$('#lq').addEventListener('input', ()=>drawList());
+$('#lq').addEventListener('keydown', e=>{ if(e.key==='Escape'){ e.target.value=''; drawList(); e.target.blur(); }
+  if(e.key==='Enter'){ const b=$('#nlist .scr'); if(b) b.click(); } });
 function drawList(){
   let last='', rows='';
-  for(const s of SCREENS){
+  const q=($('#lq').value||'').trim().toLowerCase(), hit=s=>!q || (s.id+' '+(s.name||'')).toLowerCase().includes(q);
+  for(const s of SCREENS.filter(hit)){
     if(s.group && s.group!==last){ const n=SCREENS.filter(x=>x.group===s.group).length;
       rows+=`<button class="grp ${GF[s.group]?'off':''}" data-g="${hq(s.group)}" onclick="togGrp(this.dataset.g)"><i>▾</i>${hq(s.group)}<small>${n}</small></button>`; }
     last=s.group;
-    if(s.group && GF[s.group] && s.id!==CUR) continue;
-    rows+=`<button class="scr ${s.id===CUR?'on':''} ${s.parent?'sub':''}" onclick="go('${s.id}')"><span class="sid">${s.id}</span>${s.name||''}</button>`;
+    if(s.group && GF[s.group] && s.id!==CUR && !q) continue;
+    rows+=`<button class="scr ${s.id===CUR?'on':''} ${s.parent?'sub':''}" onclick="go('${s.id}')" title="${hq(s.id+' '+(s.name||''))}"><span class="sid">${s.id}</span><span class="nm">${s.name||''}</span></button>`;
   }
-  $('#nlist').innerHTML = `<div class="sh"><b>화면 리스트</b><small>${CFG.idNote||'화면ID 임시'}</small></div>`+ rows +
+  $('#nlist').innerHTML = (rows || '<div class="lempty">찾는 화면이 없습니다.</div>') +
     (ERRS.length?`<div class="errs">${ERRS.join('<br>')}</div>`:'');
-  const s=scr(CUR);
-  $('#nbar').innerHTML = `${PROTO&&HIST.length?'<button class="bk" onclick="back()">← 뒤로</button>':''}<span class="sid">${s.id}</span><b>${s.name||''}</b><small>${s.sub||(s.parent?s.parent+' 위에 뜨는 패널':'')}</small>${PROTO?'<span class="pt-on">프로토타입 · 화면을 눌러 이동</span>':''}<button class="fs" onclick="togFull()">⛶ 전체화면 <small style="color:#7f8aa0;margin-left:4px">F</small></button>`;
+  const s=scr(CUR), b0=baseOf(s), url=s.url||b0.url||'';
+  $('#bbar').innerHTML = `<span class="dt"><i></i><i></i><i></i></span><button onclick="back()" title="뒤로 (Backspace)" ${PROTO_ON()&&HIST.length?'':'disabled'}>←</button><button onclick="reread()" title="다시 읽기 (F5)">↻</button><span class="url">${url?url:`<span class="sid">${s.id}</span>${s.name||''}<small>${s.sub||(s.parent?s.parent+' 위에 뜨는 패널':'')}</small>`}</span>`;
 }
 function globBlock(){
   const gd=gDefs(baseOf(scr(CUR))); if(!gd.length) return '';
   return `<div class="sz glob">${gd.map(g=>`<div class="gl">${g.name}</div><div class="chips">${g.opts.map(o=>`<button class="chip ${G[g.k]===o?'on':''}" onclick="setG('${g.k}','${o}')">${o}</button>`).join('')}</div>`).join('')}</div>`;
 }
+let WOPEN=false;
+function togW(e){ e.stopPropagation(); WOPEN=!WOPEN; drawCaseBar(); }
+document.addEventListener('click', e=>{ if(WOPEN && !e.target.closest('.wpop,.wb')){ WOPEN=false; drawCaseBar(); } });
+function ctl(label, opts, cur, js){   // js(i | 'this.selectedIndex') → 실행할 코드
+  const short = opts.length<=4 && opts.join('').length<=24;
+  const full=label; label=String(label).replace(/\s*\(.*\)\s*$/,'');
+  return short
+    ? `<div class="cc" title="${hq(full)}"><span class="cl">${label}</span><span class="seg">${opts.map((o,i)=>`<button class="${i===cur?'on':''}" onclick="${js(i)}">${o}</button>`).join('')}</span></div>`
+    : `<div class="cc" title="${hq(full)}"><span class="cl">${label}</span><select onchange="${js('this.selectedIndex')}">${opts.map((o,i)=>`<option ${i===cur?'selected':''}>${hq(o)}</option>`).join('')}</select></div>`;
+}
+function drawCaseBar(){
+  const s=scr(CUR), b=baseOf(s), out=[];
+  for(const g of gDefs(b)) out.push(ctl(g.name, g.opts, g.opts.indexOf(G[g.k]), i=>`setGi('${g.k}',${i})`));
+  if(s.parent) out.push(ctl('이 화면', s.cases.map(c=>c[0]), pIdx(s), i=>`setP(${i})`));
+  else {
+    const zs=s.zones||[], ws=zs.filter(z=>z.w), cs=zs.filter(z=>!z.w && z.cases.length>1);
+    for(const z of cs) out.push(ctl(z.name, z.cases.map(c=>c[0]), zIdx(s.id,z), i=>`setZ('${z.z}',${i})`));
+    if(ws.length){ const on=ws.filter(z=>zIdx(s.id,z)===0).length;
+      out.push(`<div class="cc"><button class="wb" onclick="togW(event)">${s.wTitle||CFG.wTitle||'위젯'} <b>${on}</b> / ${ws.length} ▾</button><div class="wpop ${WOPEN?'on':''}"><div class="wt"><span>켜고 끄기</span><button onclick="allOff()">전체 OFF</button></div><div class="wgr">${ws.map(z=>`<button class="wrow" onclick="setZ('${z.z}',${zIdx(s.id,z)===0?1:0})"><span>${z.name}</span><i class="sw ${zIdx(s.id,z)===0?'on':''}"></i></button>`).join('')}</div></div></div>`); }
+    if(zs.some(z=>zIdx(s.id,z)>0)) out.push('<button class="rst" onclick="resetZ()">기본값으로</button>');
+  }
+  $('#ncase').innerHTML = out.join('');
+}
+function setGi(k,i){ const g=gDefs(baseOf(scr(CUR))).find(x=>x.k===k); if(g) setG(k,g.opts[i]); }
 function drawCases(){
   const s=scr(CUR);
   if(s.parent) return `<div class="sh"><b>${s.id} · ${s.name||''}</b></div>${globBlock()}
@@ -464,15 +565,21 @@ function drawDesc(){
     <div class="dsc">${dItems().map(it=>{ let d=[]; try{ d=typeof it.d==='function'?it.d(G):(it.d||[]); }catch(e){ d=['설명 오류: '+e.message]; }
       return `<div class="it" ${it.n?`onmouseenter="dHl(${it.n})" onmouseleave="dHl()"`:''}><h6>${it.n?`<i>${it.n}</i>`:'<i class="c">공통</i>'}${it.t}</h6><ul>${d.map(x=>`<li>${x}</li>`).join('')}</ul></div>`; }).join('')}${linkDesc()}</div>`;
 }
+const DN_KEY='docname:'+location.pathname;
+function docName(){
+  const m=document.querySelector('meta[name="spec-doc"]'), t=SCREENS.find(x=>x.title);
+  return localStorage.getItem(DN_KEY) || (m&&m.content) || (t&&t.title) || CFG.title || (DIRH?DIRH.name:'') || '기획설계';
+}
+$('#dname').addEventListener('change', e=>{ const v=e.target.value.trim(); if(v) localStorage.setItem(DN_KEY,v); else localStorage.removeItem(DN_KEY); if(SCREENS.length) render(); else document.title=docName(); });
+$('#dname').addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key==='Escape') e.target.blur(); });
 function render(){
   loadG();
-  const b=baseOf(scr(CUR)), t=b.title||CFG.title||(DIRH?DIRH.name:'')||'기획설계';
-  $('#ttl').textContent=t; $('#meta').textContent=b.meta||CFG.meta||''; document.title=t;
+  const t=docName(); document.title=t; const di=$('#dname'); if(document.activeElement!==di) di.value=t;
+  $('#hrb').textContent = '« 설명';
   renderScreen(); drawList();
   $('#nwrap').classList.toggle('des', DES); $('#dbtn').classList.toggle('on', DES);
   fit();
-  $('#nside').innerHTML = DES ? drawDesc() : drawCases();
-  $('#pbtn').classList.toggle('on', PROTO);
+  drawCaseBar(); $('#nside').innerHTML = DES ? drawDesc() : '';
   markers(); markLinks(); save();
 }
 function go(id){ CUR=id; render(); }
@@ -497,13 +604,13 @@ document.addEventListener('keydown', e => {
 });
 $('#nscreen').addEventListener('click', e => {
   if(e.target.closest('#npt a, #npt button, #nover a, #nover button')) e.preventDefault();
-  if(!PROTO || !SCREENS.length) return;
+  if(!PROTO_ON() || !SCREENS.length) return;
   const hits=linkEls().filter(l=>l.el.contains(e.target)).sort((x,y)=>x.el.contains(y.el)?1:-1);
   if(hits.length) return navigate(hits[0]);
   const s=scr(CUR); if(s.parent && !e.target.closest('#nover .np')) return navigate({go:s.parent});
   flashLinks();
 });
-document.addEventListener('keydown', e => { if(PROTO && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && (e.key==='Backspace' || (e.altKey && e.key==='ArrowLeft'))){ e.preventDefault(); back(); } });
+document.addEventListener('keydown', e => { if(PROTO_ON() && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && (e.key==='Backspace' || (e.altKey && e.key==='ArrowLeft'))){ e.preventDefault(); back(); } });
 addEventListener('resize', fit);
 
 /* ── 시작 ──
@@ -515,7 +622,7 @@ const EMB = document.querySelector('script[type="text/plain"][data-file]');
 // 끌어다 넣은 파일(다른 폴더)은 이 뷰어 사본(경로)별로 사본을 기억 → 새로고침해도 남는다. 원본이 바뀌면 다시 끌어다 놓는다
 const LIVE_KEY = 'live:' + location.pathname;
 const saveLive = () => idb('readwrite', s=>s.put(LOADED.filter(f=>f.extra).map(f=>({name:f.name, code:f.code})), LIVE_KEY)).catch(()=>{});
-function liveFold(){ const n=LOADED.filter(f=>f.stub && f.name!==FD).length, x=LOADED.filter(f=>f.extra).length; $('#fold').innerHTML='<b>자동 읽기</b> · 이 폴더 '+n+'개'+(x?' + 끌어다 넣은 파일 '+x+'개':'')+' · 화면 '+SCREENS.length+'개'; }
+function liveFold(){ const n=LOADED.filter(f=>f.stub && f.name!==FD).length, x=LOADED.filter(f=>f.extra).length; $('#fold').innerHTML='<b>자동 읽기</b> · 화면 '+SCREENS.length+'개'+(x?' (끌어다 넣은 파일 '+x+'개 포함)':''); }
 async function liveDone(){
   PROBING=false; __cur='';
   const names=Object.keys(LIVE_PRE).sort();
@@ -523,7 +630,7 @@ async function liveDone(){
   LIVE=true; document.body.classList.add('live'); DIRH=null; FILEH=[];
   let extra=[]; try{ extra=(await Promise.race([getH(LIVE_KEY), new Promise(r=>setTimeout(()=>r(null),1500))]))||[]; }catch(e){}
   const fd=LIVE_FD.length?[{name:FD, code:'folders('+JSON.stringify(LIVE_FD)+')', stub:true}]:[];
-  loadFiles([...fd, ...names.map(n=>({name:n, code:'addScreen(LIVE_PRE['+JSON.stringify(n)+'])', stub:true})), ...extra.filter(f=>!names.includes(f.name)).map(f=>({...f, extra:true}))]);
+  loadFiles([...fd, ...names.map(n=>({name:n, code:'addScreen(LIVE_PRE['+JSON.stringify(n)+'])', stub:true, src:LIVE_SRC[n]})), ...extra.filter(f=>!names.includes(f.name)).map(f=>({...f, extra:true}))]);
   liveFold();
 }
 if(!EMB && !CLOUD){
