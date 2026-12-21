@@ -43,6 +43,10 @@ body.sbx .sbx{display:none}
 .nwrap.l-off .nlist .tg,.nwrap.l-off #nlist,.nwrap.r-off .nside .tg,.nwrap.r-off #nside{display:none}
 .nwrap.l-off .nlist .rail,.nwrap.r-off .nside .rail{display:flex}
 .scr{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:9px 8px;border-radius:8px;font-size:13.5px;color:#c9d0dc;font-weight:600}
+.grp{display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:14px 6px 6px;font-size:12px;font-weight:800;color:var(--sub)}
+.grp:first-of-type{padding-top:2px}.grp:hover{color:#fff}
+.grp i{font-style:normal;display:inline-block;width:10px;transition:transform .15s}.grp.off i{transform:rotate(-90deg)}
+.grp small{margin-left:auto;font-weight:600;color:var(--mute)}
 .scr:hover{background:#242a35}.scr.sub{padding-left:22px;font-weight:500}.scr.on{background:var(--acc);color:#fff}
 .sid{font:700 11px/1 ui-monospace,Consolas,monospace;padding:4px 6px;border-radius:5px;background:#2c3340;color:#f0b35a}
 .scr.on .sid{background:#fff;color:var(--acc)}
@@ -151,6 +155,8 @@ body.live button[onclick^="pickDir"] { display: none !important; }
      M100.js    addScreen({...})                  화면: 제목 · 공통 상태 · 마크업 · 케이스 · 설명을 한 파일에
      M110.js    addScreen({parent:'M100', ...})   M100 위에 뜨는 패널 (M100 파일이 같이 있어야 함)
    파일 이름순으로 읽는다. 파일 안 코드 조각은 그 파일 안에서만 쓴다.
+   하위 폴더: 설계 폴더에 _폴더.js(folders(['1. 회원가입','2. 로그인 후 설정']))를 두면 적은 폴더 안 화면ID 파일까지 읽고,
+     화면 리스트를 폴더별로 묶는다(적은 순서대로, 접기 가능). 적지 않은 폴더는 읽지 않는다. 화면ID는 폴더가 달라도 겹치면 안 된다.
    프로토타입: 「프로토타입」 버튼 → 화면 안 링크(data-go · links)를 눌러 이동. 뒤로 = Backspace · Alt+←.
    열기: 폴더 연결 · 파일 넣기 · 끌어다 놓기(폴더나 JS 파일) — 둘 다 기억해 두고 「다시 읽기」로 다시 읽는다.
    ═════════════════════════════════════════════════════════════════════ */
@@ -162,7 +168,17 @@ let CFG = {}, SCREENS = [], LOADED = [], ERRS = [], FOLDER = '';
 let __cur = '';
 function config(o){ CFG = Object.assign({}, CFG, o); }
 let LIVE = false, PROBING = false; const LIVE_PRE = {};   // 자동 읽기 모드 (뷰어를 작업물 폴더에 두고 열 때)
-function addScreen(o){ if(PROBING){ LIVE_PRE[__cur]=o; return; } o.id = o.id || __cur.replace(/\.js$/i,''); o.file = __cur; SCREENS = SCREENS.filter(s=>s.id!==o.id); SCREENS.push(o); }
+function addScreen(o){ if(PROBING){ LIVE_PRE[__cur]=o; return; }
+  const k=__cur.lastIndexOf('/'); o.id = o.id || __cur.slice(k+1).replace(/\.js$/i,''); o.file = __cur; o.group = k<0 ? '' : __cur.slice(0,k);
+  if(SCREENS.some(s=>s.id===o.id)) ERRS.push(`${__cur}: 화면ID ${o.id}가 다른 파일과 겹칩니다`);
+  SCREENS = SCREENS.filter(s=>s.id!==o.id); SCREENS.push(o); }
+/* 하위 폴더 — 설계 폴더의 _폴더.js 에 적은 폴더만 읽는다 (PC에서 파일로 열면 폴더 안을 훑어볼 수 없어 이름을 미리 알아야 함) */
+const FD = '_폴더.js';
+let FOLDERS = [], LIVE_FD = [];
+function folders(list){ list=(list||[]).map(String); if(PROBING) LIVE_FD=list; else FOLDERS=list; }
+const fdOf = code => { let l=[]; try{ new Function('folders','addScreen','config', code)(x=>{ l=(x||[]).map(String); }, ()=>{}, ()=>{}); }catch(e){} return l; };
+// 경로 붙은 파일 목록(루트 'M100.js' · 하위 '1. 회원가입/A100.js')에서 루트 + _폴더.js 에 적은 폴더 것만 남긴다
+function pickFolders(files){ const f=files.find(x=>x.name===FD), l=f?fdOf(f.code):[]; return files.filter(x=>{ const k=x.name.lastIndexOf('/'); return k<0 || l.includes(x.name.slice(0,k)); }); }
 addEventListener('error', e => { if(__cur) ERRS.push(`${__cur}: ${e.message}`); });
 
 /* ── 파일 읽기 — 폴더 연결 · 파일 넣기 둘 다. 화면ID 파일은 서로 독립이라 언제든 다시 읽어도 된다 ── */
@@ -174,11 +190,12 @@ if(CLOUD) document.body.classList.add('cloud');
 if(CLOUD && self!==top) document.body.classList.add('sbx');
 const saveMem = () => CLOUD ? idb('readwrite', s=>s.put(LOADED.map(f=>({name:f.name, code:f.code})),'mem')).catch(()=>{}) : null;
 function rebuild(){
-  SCREENS=[]; ERRS=[]; CFG={};
+  SCREENS=[]; ERRS=[]; CFG={}; FOLDERS=[];
   const ord=[...LOADED].sort((a,b)=>(a.name[0]==='_'?0:1)-(b.name[0]==='_'?0:1) || a.name.localeCompare(b.name));
   for(const f of ord){ __cur=f.name; const s=document.createElement('script'); s.textContent=f.code+'\n'; document.body.appendChild(s); s.remove(); }
   __cur='';
-  SCREENS.sort((a,b)=>a.id.localeCompare(b.id));
+  const gi=g=>{ if(!g) return -1; const i=FOLDERS.indexOf(g); return i<0?FOLDERS.length:i; };
+  SCREENS.sort((a,b)=>gi(a.group)-gi(b.group) || a.id.localeCompare(b.id));
   for(const s of SCREENS) if(s.parent && !SCREENS.some(x=>x.id===s.parent)) ERRS.push(`${s.file}: 상위 화면 ${s.parent} 파일이 없습니다`);
   SCREENS = SCREENS.filter(s=>!s.parent || SCREENS.some(x=>x.id===s.parent));
   updFold();
@@ -195,7 +212,11 @@ const getH = k => idb('readonly', s=>s.get(k));
 const fileOf = async h => { const f=await h.getFile(); return {name:f.name, code:await f.text()}; };
 async function readAll(){
   const files=[];
-  if(DIRH){ for await (const [n,f] of DIRH.entries()) if(f.kind==='file' && /\.js$/i.test(n)) files.push(await fileOf(f)); }
+  if(DIRH){
+    for await (const [n,f] of DIRH.entries()) if(f.kind==='file' && /\.js$/i.test(n)) files.push(await fileOf(f));
+    const fd=files.find(x=>x.name===FD);
+    for(const d of (fd?fdOf(fd.code):[])){ try{ const dh=await DIRH.getDirectoryHandle(d); for await (const [n,f] of dh.entries()) if(f.kind==='file' && /\.js$/i.test(n)){ const x=await fileOf(f); files.push({name:d+'/'+x.name, code:x.code}); } }catch(e){ ERRS.push(`${FD}: 폴더 「${d}」가 없습니다`); } }
+  }
   for(const h of FILEH){ try{ const f=await fileOf(h); const i=files.findIndex(x=>x.name===f.name); if(i>=0) files[i]=f; else files.push(f); }catch(e){} }
   return files;
 }
@@ -228,7 +249,10 @@ async function clearAll(){
   if(CLOUD){ const b=$('#clr'); if(!clrT){ b.textContent='한 번 더 누르면 비움'; clrT=setTimeout(()=>{ clrT=0; b.textContent='비우기'; },3000); return; } clearTimeout(clrT); clrT=0; b.textContent='비우기'; LOADED=[]; await saveMem(); return rebuild(); }
   if(!confirm('연결한 폴더와 넣은 파일을 모두 비울까요?')) return; DIRH=null; FILEH=[]; await saveH(); LOADED=[]; rebuild(); }
 const memRead = async list => Promise.all([...list].map(async f=>({name:f.name, code:await f.text(), mem:true})));
-$('#fin').addEventListener('change', async e => { const fs=[...e.target.files].filter(f=>f.webkitRelativePath.split('/').length===2); addFiles(await memRead(fs.filter(f=>/\.js$/i.test(f.name)))); e.target.value=''; });
+$('#fin').addEventListener('change', async e => {
+  const fs=[...e.target.files].filter(f=>{ const n=f.webkitRelativePath.split('/').length; return (n===2||n===3) && /\.js$/i.test(f.name); });
+  const got=await Promise.all(fs.map(async f=>({name:f.webkitRelativePath.split('/').slice(1).join('/'), code:await f.text(), mem:true})));
+  addFiles(pickFolders(got)); e.target.value=''; });
 $('#ffi').addEventListener('change', async e => { addFiles(await memRead([...e.target.files].filter(f=>/\.js$/i.test(f.name)))); e.target.value=''; });
 // 끌어다 놓기 — 화면 어디에나. 폴더면 폴더 연결, JS 파일이면 추가
 let dragN=0;
@@ -246,7 +270,14 @@ addEventListener('drop', async e => {
     return addHandles(hs);
   }
   const de=ents.find(x=>x && x.isDirectory);
-  if(de){ const list=await new Promise(r=>de.createReader().readEntries(r)); return addFiles(await Promise.all(list.filter(x=>x.isFile && /\.js$/i.test(x.name)).map(x=>new Promise(r=>x.file(async f=>r({name:f.name, code:await f.text(), mem:true})))))); }
+  if(de){
+    const ls=d=>new Promise(r=>d.createReader().readEntries(r, ()=>r([])));
+    const rd=(x,p)=>new Promise(r=>x.file(async f=>r({name:p+f.name, code:await f.text(), mem:true}), ()=>r(null)));
+    const list=await ls(de), got=[];
+    for(const x of list) if(x.isFile && /\.js$/i.test(x.name)) got.push(await rd(x,''));
+    for(const d of list.filter(x=>x.isDirectory)) for(const x of await ls(d)) if(x.isFile && /\.js$/i.test(x.name)) got.push(await rd(x, d.name+'/'));
+    return addFiles(pickFolders(got.filter(Boolean)));
+  }
   addFiles(await memRead(plain.filter(f=>/\.js$/i.test(f.name))));
 });
 function showConnect(again, msg){
@@ -290,7 +321,7 @@ const scrW = () => baseOf(scr(CUR)).width || CFG.width || 1344;
 function loadG(){ const b=baseOf(scr(CUR)), s=GS[b.id]||{}; G={}; for(const g of gDefs(b)) G[g.k]=g.opts.includes(s[g.k])?s[g.k]:g.opts[0]; }
 function start(){
   STARTED=true; KEY='spec:v1:';
-  GS=ls.get('gs',{});
+  GS=ls.get('gs',{}); GF=ls.get('gfold',{});
   ZS=ls.get('zs',{}); PS=ls.get('ps',{}); CUR=ls.get('cur',SCREENS[0].id); if(!scr(CUR)) CUR=SCREENS.find(s=>!s.parent).id; DES=ls.get('des',false);
   if(ls.get('loff',false)) $('#nwrap').classList.add('l-off'); if(ls.get('roff',false)) $('#nwrap').classList.add('r-off');
   $('#nscreen').innerHTML='<div id="npt"></div>';
@@ -395,9 +426,19 @@ function markers(){
   sc.appendChild(L);
 }
 function dHl(n){ document.querySelectorAll('#nmk .mkb').forEach(e=>e.classList.toggle('on', +e.dataset.n===n)); }
+let GF = {};   // 접은 폴더
+const hq = t => String(t).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+function togGrp(g){ GF[g]=!GF[g]; if(!GF[g]) delete GF[g]; if(KEY) ls.set('gfold',GF); drawList(); }
 function drawList(){
-  $('#nlist').innerHTML = `<div class="sh"><b>화면 리스트</b><small>${CFG.idNote||'화면ID 임시'}</small></div>`+
-    SCREENS.map(s=>`<button class="scr ${s.id===CUR?'on':''} ${s.parent?'sub':''}" onclick="go('${s.id}')"><span class="sid">${s.id}</span>${s.name||''}</button>`).join('')+
+  let last='', rows='';
+  for(const s of SCREENS){
+    if(s.group && s.group!==last){ const n=SCREENS.filter(x=>x.group===s.group).length;
+      rows+=`<button class="grp ${GF[s.group]?'off':''}" data-g="${hq(s.group)}" onclick="togGrp(this.dataset.g)"><i>▾</i>${hq(s.group)}<small>${n}</small></button>`; }
+    last=s.group;
+    if(s.group && GF[s.group] && s.id!==CUR) continue;
+    rows+=`<button class="scr ${s.id===CUR?'on':''} ${s.parent?'sub':''}" onclick="go('${s.id}')"><span class="sid">${s.id}</span>${s.name||''}</button>`;
+  }
+  $('#nlist').innerHTML = `<div class="sh"><b>화면 리스트</b><small>${CFG.idNote||'화면ID 임시'}</small></div>`+ rows +
     (ERRS.length?`<div class="errs">${ERRS.join('<br>')}</div>`:'');
   const s=scr(CUR);
   $('#nbar').innerHTML = `${PROTO&&HIST.length?'<button class="bk" onclick="back()">← 뒤로</button>':''}<span class="sid">${s.id}</span><b>${s.name||''}</b><small>${s.sub||(s.parent?s.parent+' 위에 뜨는 패널':'')}</small>${PROTO?'<span class="pt-on">프로토타입 · 화면을 눌러 이동</span>':''}<button class="fs" onclick="togFull()">⛶ 전체화면 <small style="color:#7f8aa0;margin-left:4px">F</small></button>`;
@@ -474,23 +515,26 @@ const EMB = document.querySelector('script[type="text/plain"][data-file]');
 // 끌어다 넣은 파일(다른 폴더)은 이 뷰어 사본(경로)별로 사본을 기억 → 새로고침해도 남는다. 원본이 바뀌면 다시 끌어다 놓는다
 const LIVE_KEY = 'live:' + location.pathname;
 const saveLive = () => idb('readwrite', s=>s.put(LOADED.filter(f=>f.extra).map(f=>({name:f.name, code:f.code})), LIVE_KEY)).catch(()=>{});
-function liveFold(){ const n=LOADED.filter(f=>f.stub).length, x=LOADED.filter(f=>f.extra).length; $('#fold').innerHTML='<b>자동 읽기</b> · 이 폴더 '+n+'개'+(x?' + 끌어다 넣은 파일 '+x+'개':'')+' · 화면 '+SCREENS.length+'개'; }
+function liveFold(){ const n=LOADED.filter(f=>f.stub && f.name!==FD).length, x=LOADED.filter(f=>f.extra).length; $('#fold').innerHTML='<b>자동 읽기</b> · 이 폴더 '+n+'개'+(x?' + 끌어다 넣은 파일 '+x+'개':'')+' · 화면 '+SCREENS.length+'개'; }
 async function liveDone(){
   PROBING=false; __cur='';
   const names=Object.keys(LIVE_PRE).sort();
   if(!names.length) return startNormal();
   LIVE=true; document.body.classList.add('live'); DIRH=null; FILEH=[];
   let extra=[]; try{ extra=(await Promise.race([getH(LIVE_KEY), new Promise(r=>setTimeout(()=>r(null),1500))]))||[]; }catch(e){}
-  loadFiles([...names.map(n=>({name:n, code:'addScreen(LIVE_PRE['+JSON.stringify(n)+'])', stub:true})), ...extra.filter(f=>!names.includes(f.name)).map(f=>({...f, extra:true}))]);
+  const fd=LIVE_FD.length?[{name:FD, code:'folders('+JSON.stringify(LIVE_FD)+')', stub:true}]:[];
+  loadFiles([...fd, ...names.map(n=>({name:n, code:'addScreen(LIVE_PRE['+JSON.stringify(n)+'])', stub:true})), ...extra.filter(f=>!names.includes(f.name)).map(f=>({...f, extra:true}))]);
   liveFold();
 }
 if(!EMB && !CLOUD){
-  PROBING=true; let h='', t=Date.now();
-  // 1차: 10 단위(A100 ~ Z990) / 2차: 찾은 화면의 백 단위 안에서 1 단위(예: O220 이 있으면 O201 ~ O299) — 패널 O221 같은 번호도 읽는다
-  const tag=nm=>'<script>__cur='+JSON.stringify(nm)+'<\/script><script src="'+nm+'?t='+t+'"><\/script>';
-  for(const L of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') for(let n=100;n<=990;n+=10) h+=tag(L+n+'.js');
-  window.liveProbe2=()=>{ let h2=''; const hs=new Set(Object.keys(LIVE_PRE).map(k=>k.slice(0,2))); for(const p of hs) for(let n=1;n<=99;n++) if(n%10) h2+=tag(p+String(n).padStart(2,'0')+'.js'); document.write(h2+'<script>liveDone()<\/script>'); };
-  document.write(h+'<script>liveProbe2()<\/script>');
+  PROBING=true; const t=Date.now();
+  // 0차: _폴더.js(하위 폴더 목록) / 1차: 이 폴더 + 적은 하위 폴더마다 10 단위(A100 ~ Z990)
+  // 2차: 찾은 화면의 백 단위 안에서 1 단위(예: O220 이 있으면 O201 ~ O299) — 패널 O221 같은 번호도 읽는다
+  const src=nm=>nm.split('/').map(encodeURIComponent).join('/');
+  const tag=nm=>'<script>__cur='+JSON.stringify(nm)+'<\/script><script src="'+src(nm)+'?t='+t+'"><\/script>';
+  window.liveProbe1=()=>{ let h=''; for(const p of ['', ...LIVE_FD.map(d=>d+'/')]) for(const L of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') for(let n=100;n<=990;n+=10) h+=tag(p+L+n+'.js'); document.write(h+'<script>liveProbe2()<\/script>'); };
+  window.liveProbe2=()=>{ let h2=''; const hs=new Set(Object.keys(LIVE_PRE).map(k=>{ const i=k.lastIndexOf('/')+1; return k.slice(0,i+2); })); for(const p of hs) for(let n=1;n<=99;n++) if(n%10) h2+=tag(p+String(n).padStart(2,'0')+'.js'); document.write(h2+'<script>liveDone()<\/script>'); };
+  document.write(tag(FD)+'<script>liveProbe1()<\/script>');
 } else startNormal();
 async function startNormal(){
   const emb=[...document.querySelectorAll('script[type="text/plain"][data-file]')].map(s=>({name:s.dataset.file, code:s.textContent}));
