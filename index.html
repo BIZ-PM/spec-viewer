@@ -24,11 +24,27 @@ body:has(.nwrap.l-off) .sbtn.hl,body:has(.nwrap.r-off.des) .sbtn.hr{display:inli
 .tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .xbtn{flex:none;height:30px;padding:0 10px;border-radius:7px;border:1px solid var(--line);color:var(--sub);font-size:12.5px;font-weight:700;white-space:nowrap}
 .xbtn:hover{background:var(--frame);color:#fff}
+/* 선택해서 내보내기 — 폴더 · 화면 체크 목록 */
+.xwrap{position:relative;flex:none}
+.xpop{display:none;position:absolute;top:38px;left:0;z-index:95;width:320px;border-radius:10px;background:#1f2530;border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.45);font-size:12.5px}
+.xpop.on{display:block}
+.xpop .xh{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);color:#fff;font-weight:700}
+.xpop .xh button{font-size:12px;color:var(--sub);text-decoration:underline;font-weight:500}
+.xpop .xl{max-height:55vh;overflow:auto;padding:6px}
+.xpop label{display:flex;align-items:center;gap:8px;height:28px;padding:0 6px;border-radius:5px;color:#c9d0dc;cursor:pointer;white-space:nowrap;overflow:hidden}
+.xpop label:hover{background:#262d39}
+.xpop label.xg{font-weight:800;color:#fff;margin-top:4px}.xpop label.xg small{margin-left:auto;color:var(--mute);font-weight:600}
+.xpop label.xs{padding-left:26px}.xpop label.xs .sid{background:none;padding:0;color:var(--mute);width:34px;flex:none}
+.xpop label.xs span.nm{overflow:hidden;text-overflow:ellipsis}
+.xpop input{accent-color:var(--acc);flex:none}
+.xpop .xf{padding:10px 12px;border-top:1px solid var(--line)}
+.xpop .xgo{width:100%;height:34px;border-radius:7px;background:var(--acc);color:#fff;font-weight:700}
+.xpop .xgo:disabled{background:#3a4150;color:var(--mute);cursor:default}
 .tools .tb{height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--frame);color:#c9d0dc;font-weight:700;font-size:13px}
 .tools .tb:hover{color:#fff}
 .dmode{height:38px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--frame);color:#c9d0dc;font-weight:800}
 .dmode:hover{color:#fff}.dmode.on{background:var(--red);border-color:var(--red);color:#fff}
-body.emb .lfoot,body.emb .xbtn{display:none}
+body.emb .lfoot,body.emb .xwrap{display:none}
 body.cloud .loc{display:none}
 body.sbx .sbx{display:none}
 
@@ -174,7 +190,7 @@ body.live button[onclick^="pickDir"] { display: none !important; }
 <body>
 <header class="top">
   <div class="hleft"><button class="sbtn hl" onclick="togSide('l')" title="화면 리스트 펼치기">» 화면 리스트</button><input id="dname" spellcheck="false" title="기획서 이름 — 눌러서 고치기. 「한 파일로 내보내기」 파일 이름이 됩니다">
-    <button class="xbtn sbx" onclick="exportOne()" title="기획서 이름.html 로 다운로드">한 파일로 내보내기</button></div>
+    <span class="xwrap sbx"><button class="xbtn" onclick="togX(event)" title="고른 화면을 HTML 한 파일로 다운로드">한 파일로 내보내기 ▾</button><div class="xpop" id="xpop"></div></span></div>
   <div class="tools">
     <button class="dmode" id="dbtn" onclick="togDesign()">설계</button>
     <button class="dmode" onclick="togFull()" title="전체화면 (F · Esc)">⛶ 전체화면</button>
@@ -346,7 +362,7 @@ function buildExport(list){ list=list||LOADED;
 // (예전: 안내 alert 를 먼저 띄워 → 누른 지 5초가 지나면 크롬이 폴더 고르기 창을 막아 아무 일도 안 일어났음)
 const LIVE_DIR_KEY = 'livedir:' + location.pathname;
 const HERE = decodeURIComponent(location.pathname).split('/').slice(-2)[0];
-async function liveExport(){
+async function liveExport(ids){
   if(!window.showDirectoryPicker) return alert('이 브라우저에서는 내보낼 수 없습니다. 크롬 · 엣지를 쓰십시오.');
   let d=null;
   try{ const h=await getH(LIVE_DIR_KEY); if(h && (await h.requestPermission({mode:'read'}))==='granted') d=h; }catch(e){}
@@ -360,22 +376,58 @@ async function liveExport(){
     const files=await readAll();
     if(!files.some(x=>/^([^/]+\/)?[A-Z]\d{3}\.js$/.test(x.name))){ DIRH=was.DIRH; FILEH=was.FILEH; return alert('「'+d.name+'」 폴더에 화면ID 파일이 없습니다. 「'+HERE+'」 폴더를 고르십시오.'); }
     idb('readwrite', st=>st.put(d, LIVE_DIR_KEY)).catch(()=>{});
-    LOADED=[...files, ...LOADED.filter(f=>f.extra && !files.some(x=>x.name===f.name))]; LIVE=false; rebuild(); exportOne();
+    LOADED=[...files, ...LOADED.filter(f=>f.extra && !files.some(x=>x.name===f.name))]; LIVE=false; rebuild(); exportOne(ids);
   }catch(e){ alert('내보내기 실패: '+e.message); }
   finally{ LIVE=true; DIRH=was.DIRH; FILEH=was.FILEH; LOADED=was.LOADED; rebuild(); liveFold(); }
 }
-function exportOne(){
+// ids = 내보낼 화면ID 목록 (없으면 전부). 패널을 고르면 상위 화면도 함께 담는다. 화면이 아닌 파일(_폴더.js 등)은 늘 담는다
+function pickFiles4(list, ids){
+  if(!ids) return list;
+  const keep=new Set(ids); for(const id of ids){ const x=scr(id); if(x && x.parent) keep.add(x.parent); }
+  return list.filter(f=>{ const sc=SCREENS.find(x=>x.file===f.name); return !sc || keep.has(sc.id); });
+}
+function xName(ids){
+  if(!ids || ids.length===SCREENS.length) return docName();
+  const gs=[...new Set(SCREENS.map(x=>x.group))].filter(g=>g && SCREENS.filter(x=>x.group===g).every(x=>ids.includes(x.id)));
+  const whole=gs.length && ids.every(id=>gs.includes((scr(id)||{}).group));
+  return docName()+'_'+(whole ? gs.map(g=>g.replace(/^\d+\.\s*/,'')).join('·') : '선택 '+ids.length+'개');
+}
+function exportOne(ids){
   if(LIVE){
     // 이 폴더 화면 파일이 모두 새 형식이면 원문을 이미 갖고 있어 바로 내려받는다
     const st=LOADED.filter(f=>f.stub && f.name!==FD);
-    if(st.length && st.every(f=>f.src)) return download(buildExport(LOADED.map(f=>({name:f.name, code:f.src||f.code}))));
-    return liveExport();
+    if(st.length && st.every(f=>f.src)) return download(buildExport(pickFiles4(LOADED.map(f=>({name:f.name, code:f.src||f.code})), ids)), xName(ids));
+    return liveExport(ids);
   }
   if(!LOADED.length) return;
-  download(buildExport());
+  download(buildExport(pickFiles4(LOADED, ids)), xName(ids));
 }
-function download(html){
-  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([html],{type:'text/html'})); a.download=docName().replace(/[\\/:*?"<>|]/g,'_')+'.html'; a.click();
+/* 선택 창 — 「한 파일로 내보내기 ▾」를 누르면 폴더 · 화면 체크 목록. 처음엔 전부 선택 */
+let XSEL=null;
+function togX(e){ e.stopPropagation(); const p=$('#xpop'); if(p.classList.contains('on')) return p.classList.remove('on'); if(!SCREENS.length) return; XSEL=new Set(SCREENS.map(x=>x.id)); drawX(); p.classList.add('on'); }
+function drawX(){
+  let h='', last=null;
+  for(const x of SCREENS){
+    if(x.group!==last){ last=x.group; if(x.group){ const ids=SCREENS.filter(y=>y.group===x.group).map(y=>y.id), n=ids.filter(i=>XSEL.has(i)).length;
+      h+=`<label class="xg"><input type="checkbox" data-g="${hq(x.group)}" ${n===ids.length?'checked':''} ${n&&n<ids.length?'data-mix="1"':''}>${hq(x.group)}<small>${n} / ${ids.length}</small></label>`; } }
+    h+=`<label class="xs" ${x.group?'':'style="padding-left:6px"'}><input type="checkbox" data-id="${x.id}" ${XSEL.has(x.id)?'checked':''}><span class="sid">${x.id}</span><span class="nm">${x.name||''}</span></label>`;
+  }
+  const n=XSEL.size;
+  $('#xpop').innerHTML=`<div class="xh"><span>내보낼 화면</span><button onclick="xAll()">${n===SCREENS.length?'모두 해제':'모두 선택'}</button></div><div class="xl">${h}</div>
+    <div class="xf"><button class="xgo" onclick="xGo()" ${n?'':'disabled'}>${n===SCREENS.length?'전체':n+'개 화면'} 한 파일로 내보내기</button></div>`;
+  $('#xpop').querySelectorAll('input[data-mix]').forEach(i=>i.indeterminate=true);
+}
+function xAll(){ XSEL = XSEL.size===SCREENS.length ? new Set() : new Set(SCREENS.map(x=>x.id)); drawX(); }
+function xGo(){ const ids=SCREENS.map(x=>x.id).filter(i=>XSEL.has(i)); $('#xpop').classList.remove('on'); exportOne(ids.length===SCREENS.length?null:ids); }
+$('#xpop').addEventListener('click', e=>e.stopPropagation());
+$('#xpop').addEventListener('change', e=>{
+  const t=e.target; if(t.dataset.g!==undefined){ for(const x of SCREENS.filter(y=>y.group===t.dataset.g)) t.checked?XSEL.add(x.id):XSEL.delete(x.id); }
+  else if(t.dataset.id){ t.checked?XSEL.add(t.dataset.id):XSEL.delete(t.dataset.id); }
+  const sc=$('#xpop .xl').scrollTop; drawX(); $('#xpop .xl').scrollTop=sc;
+});
+document.addEventListener('click', ()=>{ const p=$('#xpop'); if(p) p.classList.remove('on'); });
+function download(html, name){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([html],{type:'text/html'})); a.download=(name||docName()).replace(/[\\/:*?"<>|]/g,'_')+'.html'; a.click();
 }
 
 /* ── 상태 ── */
