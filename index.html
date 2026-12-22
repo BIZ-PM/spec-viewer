@@ -209,6 +209,7 @@ body.git .ltools{display:none}
 .gsec h4{font-size:15px;font-weight:600;color:var(--txt);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
 .gsec h4 small{font-weight:500;color:var(--mute);font-size:12.5px}
 .gf{display:grid;grid-template-columns:84px 1fr;gap:8px 12px;align-items:center;font-size:13px;color:var(--sub)}
+.gf.ro b{color:var(--txt);font-weight:600;font-size:13px}
 .gf input,.gmsg{height:36px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:var(--g0);color:var(--txt);font:inherit;font-size:13px;outline:none;min-width:0}
 .gf input:focus,.gmsg:focus{border-color:var(--p500)}
 .gmsg{flex:1}
@@ -264,6 +265,13 @@ body.git .ltools{display:none}
 .pa .pr small{color:var(--mute);font:600 11.5px ui-monospace,Consolas,monospace}
 .pa .pr.no{color:var(--err)}.pa .pr.fx{color:#ff9d97}
 .pa .me{color:#5EE0A0;font-weight:600}
+/* 진행 중 — GitHub과 주고받는 동안 화면 가운데 크게 */
+.gbusy{display:none;position:fixed;inset:0;z-index:400;background:rgba(5,8,14,.55);align-items:center;justify-content:center}
+.gbusy.on{display:flex}
+.gbusy>div{display:flex;flex-direction:column;align-items:center;gap:14px;min-width:320px;padding:30px 40px;border-radius:16px;background:var(--g0);border:1px solid var(--line);box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.gbusy i{width:42px;height:42px;border-radius:50%;border:4px solid var(--g300);border-top-color:var(--p500);animation:gspin .8s linear infinite}
+.gbusy b{font-size:20px;color:var(--txt)}.gbusy small{font-size:12.5px;color:var(--mute)}
+@keyframes gspin{to{transform:rotate(360deg)}}
 /* ── 영역 개요(가운데) · 과거본 ── */
 .scr.arow{cursor:pointer}.scr.arow .sid{color:#f0b35a}.scr.arow .nm{font-weight:600}
 .scr.arow.on{background:var(--p50);box-shadow:inset 3px 0 0 #f0b35a}
@@ -389,6 +397,7 @@ body.git .lmode{display:flex}
 <input type="file" id="fin" webkitdirectory multiple hidden><input type="file" id="ffi" accept=".js" multiple hidden>
 <div class="dropov">여기에 놓으면 화면이 추가돼요</div>
 <div class="apop" id="apop"></div>
+<div class="gbusy" id="gbusy"><div><i></i><b id="gbusyt"></b><small>창을 닫지 마십시오</small></div></div>
 <div class="gmod" id="wmod" onclick="if(event.target===this) wsClose()"><div class="gbox lbox" id="wbox"></div></div>
 <div class="gmod" id="gmod" onclick="if(event.target===this) gClose()"><div class="gbox" id="gbox"></div></div>
 <div class="gmod dgmod" id="dgmod" onclick="if(event.target===this) dgClose()"><div class="dgbox"><div class="dgh"><b>디자인 가이드</b><small id="dgsrc"></small><button class="gb" onclick="dgWin()">새 창으로</button><button class="dgx" onclick="dgClose()" title="닫기">✕</button></div><iframe id="dgfr" title="디자인 가이드"></iframe></div></div>
@@ -423,7 +432,8 @@ const GAPI = new URLSearchParams(location.search).get('api') || 'https://api.git
 const GCF={};   // 둘 다 고친 파일 → 'theirs'(받은 것으로) · 'mine'(내 것으로) · ''(그대로)
 const LOCKF='_작업중.json';
 const MEF='_나.json';   // 작업 폴더에 내려 두는 내 GitHub 아이디(Claude가 읽음) — 올리기 대상 아님
-const GSKIP = p => /(^|\/)\.git(\/|$)/.test(p) || p===LOCKF || p===MEF || /(^|\/)(desktop\.ini|Thumbs\.db|\.DS_Store)$/i.test(p) || /(^|\/)~\$/.test(p);
+const GSKIP = p => /(^|\/)\.git(\/|$)/.test(p) || p===LOCKF || p===MEF || /\.crswap$/i.test(p) ||   // .crswap = 크롬이 파일 쓸 때 잠깐 만드는 임시 파일
+  /(^|\/)(desktop\.ini|Thumbs\.db|\.DS_Store)$/i.test(p) || /(^|\/)~\$/.test(p);
 const gKey = () => GH.cfg.repo+'@'+GH.cfg.branch;
 const gPre = () => { const r=(GH.cfg.root||'').replace(/^\/+|\/+$/g,''); return r ? r+'/' : ''; };
 const gEsc = t => String(t==null?'':t).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
@@ -468,7 +478,7 @@ async function gBlob(sha){ let u=await gGet('blob:'+sha); if(u) return u; const 
 async function gWalk(dir, pre='', out={}){
   for await (const [n,h] of dir.entries()){ const p=pre+n; if(GSKIP(p)) continue;
     if(h.kind==='directory') await gWalk(h, p+'/', out);
-    else { const u=new Uint8Array(await (await h.getFile()).arrayBuffer()); out[p]={u, sha:await gsha(u)}; } }
+    else { try{ const u=new Uint8Array(await (await h.getFile()).arrayBuffer()); out[p]={u, sha:await gsha(u)}; }catch(e){ if(e.name!=='NotFoundError') throw e; } } }   // 훑는 사이 사라진 파일은 건너뜀
   return out;
 }
 async function gSub(dir, path){ for(const x of path.split('/').filter(Boolean)){ try{ dir=await dir.getDirectoryHandle(x); }catch(e){ return null; } } return dir; }
@@ -900,12 +910,11 @@ function gDraw(msg){
   const nG = st ? gGetRows(st).length : 0, nP = st ? gPutRows(st).length : 0;
   $('#gbox').innerHTML = `<h3>GitHub 연동<button onclick="gClose()" title="닫기">✕</button></h3>
   <div class="gsec"><h4>저장소 연결<small>${GITM?(me?'연결됨 · '+gEsc(me.login)+(me.name?' ('+gEsc(me.name)+')':''):'연결됨 · 토큰 없음(읽기만)'):'연결 안 됨'}</small></h4>
-    <div class="gf"><span>저장소</span><input id="g_repo" value="${gEsc(GH.cfg.repo)}" placeholder="조직/저장소 (예: BIZ-PM/BIZ-spec)">
-      <span>브랜치</span><input id="g_branch" value="${gEsc(GH.cfg.branch)}">
-      <span>화면 폴더</span><input id="g_root" value="${gEsc(GH.cfg.root)}" placeholder="저장소 안 화면 파일 폴더 (맨 위면 비움)">
-      <span>토큰</span><input id="g_tok" type="password" value="${gEsc(GH.tok)}" placeholder="github_pat_…" autocomplete="off"></div>
-    <div class="grow"><button class="gb pri" onclick="gConnect()">${GITM?'다시 연결':'연결'}</button>${GITM?'<button class="gb" onclick="gDisconnect()">연결 끊기</button>':''}</div>
-    <p class="gnote">이 PC에만 저장됩니다. 권한: 이 저장소 <b>Contents 읽기 · 쓰기</b></p></div>
+    <div class="gf ro"><span>저장소</span><b>${gEsc(GH.cfg.repo)}</b><span>브랜치 · 폴더</span><b>${gEsc(GH.cfg.branch)} · ${gEsc(GH.cfg.root||'맨 위')}</b>
+      ${GITM?'':`<span>토큰</span><input id="g_tok" type="password" value="${gEsc(GH.tok)}" placeholder="github_pat_…" autocomplete="off">`}</div>
+    ${GITM?'':`<input type="hidden" id="g_repo" value="${gEsc(GH.cfg.repo)}"><input type="hidden" id="g_branch" value="${gEsc(GH.cfg.branch)}"><input type="hidden" id="g_root" value="${gEsc(GH.cfg.root)}">`}
+    <div class="grow">${GITM?'<button class="gb" onclick="gDisconnect()">연결 끊기</button>':'<button class="gb pri" onclick="gConnect()">연결</button>'}</div>
+    <p class="gnote">${GITM?'토큰을 바꾸려면 연결을 끊고 다시 연결하십시오.':'토큰은 이 PC에만 저장됩니다. 권한: 이 저장소 <b>Contents 읽기 · 쓰기</b>'}</p></div>   <!-- 저장소 · 브랜치 · 폴더는 고치지 않음(바꿔야 하면 주소 뒤 ?repo=조직/저장소&branch=…&root=…) -->
   ${GITM?`<div class="gsec"><h4>내 PC 작업 폴더<small>${GDIR?gEsc(GDIR.name):'없음 — GitHub 최신본을 보기만 합니다'}</small></h4>
     <div class="grow"><button class="gb ${GDIR?'':'pri'}" onclick="gPickDir()">${GDIR?'폴더 바꾸기':'폴더 연결'}</button>${GDIR?'<button class="gb" onclick="gDropDir()">폴더 빼기(보기만)</button>':''}</div>
     <p class="gnote">처음에는 빈 폴더를 고르십시오.</p></div>`:''}
@@ -1027,6 +1036,18 @@ function gConnectBox(msg){
     <p>${needPerm?`내 PC 작업 폴더 <b>${gEsc(GDIR.name)}</b>를 다시 엽니다. 버튼을 누르고 「허용」을 고르십시오.`:GERR?gEsc(GERR):`저장소 <b>${gEsc(GH.cfg.repo)}</b>의 「${gEsc(GH.cfg.root||'맨 위')}」 폴더에 화면ID 파일이 없습니다.`}</p>
     <div class="row">${needPerm?'<button class="pri" onclick="gReopen()">작업 폴더 열기</button>':''}<button class="${needPerm?'sec':'pri'}" onclick="gOpen()">GitHub 연동</button></div></div></div>`;
 }
+
+/* ── 진행 중 표시 — 오래 걸리는 동작을 감싼다(0.25초 안에 끝나면 안 보임 · 겹쳐 불러도 하나) ── */
+let BUSYN=0, BUSYT=0;
+function busyOn(t){ BUSYN++; $('#gbusyt').textContent=t; if(BUSYN===1){ clearTimeout(BUSYT); BUSYT=setTimeout(()=>$('#gbusy').classList.add('on'), 250); } }
+function busyOff(){ if(--BUSYN>0) return; BUSYN=0; clearTimeout(BUSYT); $('#gbusy').classList.remove('on'); }
+const withBusy=(fn, label)=>async function(...a){ busyOn(typeof label==='function'?label(...a):label); try{ return await fn.apply(this, a); } finally{ busyOff(); } };
+gDoPush = withBusy(gDoPush, '올리는 중…');
+gDoPull = withBusy(gDoPull, '받는 중…');
+wsGo = withBusy(wsGo, '작업장에 담는 중…');
+wsRelease = withBusy(wsRelease, '작업 중 표시를 푸는 중…');
+gLock = withBusy(gLock, (a, off)=> off ? a+' 작업 중 표시를 푸는 중…' : a+' 작업 중으로 표시하는 중…');
+pastOpen = withBusy(pastOpen, (a, sha, label)=> a+' '+label+' 불러오는 중…');
 </script>
 
 <script>
