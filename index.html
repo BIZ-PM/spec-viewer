@@ -315,6 +315,7 @@ body.git .lmode{display:flex}
 .scr .who{flex:none;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:600;color:#f0b35a}.scr .who.me{color:#5EE0A0}
 .grp .who{margin-left:6px;font-size:11px;font-weight:600;color:#f0b35a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wsh{display:flex;align-items:center;gap:8px;margin:2px 8px 4px;font-size:11px;font-weight:700;color:var(--g500)}
+.wdone{display:block;width:calc(100% - 4px);margin:0 2px 8px;height:32px;border-radius:6px;border:1px solid #2E9E62;background:rgba(46,158,98,.12);color:#5EE0A0;font-size:12.5px;font-weight:700}.wdone:hover{background:#2E9E62;color:#fff}
 .wempty{margin:24px 12px;text-align:center;font-size:12.5px;color:var(--mute);line-height:1.7}
 .wempty button{margin-top:10px;height:32px;padding:0 14px;border-radius:6px;background:var(--p500);color:#fff;font-weight:700}
 .wt td.c{width:112px}.wt .seg button:disabled{opacity:.3;cursor:default}.wt tr.off .sid{opacity:.7}.wt .vw{color:var(--sub);font-weight:600}
@@ -784,7 +785,7 @@ let WSEL=null, WVIEW=null, WALL=false;   // 고르기 창: WSEL = 수정 · WVIE
 function wsAreas(){   // [{id, name, code, cname, n(화면 수), gan}]
   const out=[], seen=new Set(), L=(typeof LEDGER!=='undefined' && LEDGER) || null;
   const cn=c=>((L&&(L.areas||[]).find(x=>x.code===c))||{}).name||'';
-  for(const b of (L?L.blocks||[]:[])){ seen.add(b.id); out.push({id:b.id, name:b.name||'', code:acode(b.id), cname:cn(acode(b.id)), n:SCREENS.filter(x=>blk(x.id)===b.id).length, gan:b.fix==='가안'}); }
+  for(const b of (L?L.blocks||[]:[])){ seen.add(b.id); out.push({id:b.id, name:b.name||'', code:acode(b.id), cname:cn(acode(b.id)), n:SCREENS.filter(x=>blk(x.id)===b.id).length, gan:b.fix==='가안'||b.fix==='폐기', dead:b.fix==='폐기'}); }
   for(const s of SCREENS){ const a=blk(s.id); if(seen.has(a)) continue; seen.add(a); const m=SCREENS.find(x=>x.id===a);
     out.push({id:a, name:(m&&m.name)||'', code:acode(a), cname:cn(acode(a)), n:SCREENS.filter(x=>blk(x.id)===a).length, gan:false, orphan:!!L}); }
   return out.sort((x,y)=>areaSort(x.id,y.id));
@@ -807,6 +808,7 @@ function wsDraw(){
     if(mine.has(a.id)) st = ed ? '<span class="me">내 작업</span>' : `<span class="rm">작업 중 풀기${vw?' → 조회':''}</span>`;
     else if(ed) st='<span class="ad">작업 시작</span>';
     else if(other) st=`<span class="ov">${gEsc(lkName(l))} 작업 중</span>`;
+    else if(a.dead) st='폐기된 영역';
     else if(a.gan) st='가안 — 수정 불가';
     if(vw && !mine.has(a.id)) st=(other?st+' · ':'')+'<span class="vw">조회</span>';
     h+=`<tr class="${ed||vw?'':'off'}"><td class="c"><span class="seg"><button class="${ed?'on':''}" ${noEdit?'disabled':''} onclick="wsSet('${a.id}','edit')" title="${other?gEsc(lkName(l))+'님이 작업 중':a.gan?'가안 영역은 Ray 확정 뒤 수정':'작업 중으로 표시하고 고침'}">수정</button><button class="${vw?'on':''}" ${a.n?'':'disabled'} onclick="wsSet('${a.id}','view')" title="작업 중 표시 없이 참고로 봄">조회</button></span></td><td style="width:84px"><span class="sid">${a.id}</span></td><td>${hq(a.name)}${a.orphan?' <span class="gan">대장에 없음</span>':''}</td><td class="n">${a.n?'화면 '+a.n:'화면 없음'}</td><td class="s">${st}</td></tr>`;
@@ -840,6 +842,18 @@ async function areaSync(areas){
     if(cf.length) alert(areas.join(' · ')+' 영역에 나와 다른 사람이 둘 다 고친 파일이 있습니다.\nGitHub 연동 창에서 「받은 것으로」 · 「내 것으로」를 고르십시오.\n\n'+cf.map(x=>scrOf(x.p)).join(', '));
     return [get.length?'최신 '+get.length+'개 받음':'최신 상태', mine.length?'올리지 않은 내 수정 '+mine.length+'개':'', cf.length?'둘 다 고친 파일 '+cf.length+'개':''].filter(Boolean).join(' · ');
   }catch(e){ return '최신 확인 실패: '+e.message; }
+}
+// 작업 완료 — 작업 폴더가 있으면 올리기 창(작업 끝내기 체크된 채), 없으면 작업 중 표시만 모두 풀기
+async function wsDone(){
+  if(!GH.tok || !GH.me) return vtoast('토큰을 넣어야 합니다');
+  if(!GDIR) return wsRelease();
+  gOpen(); setTimeout(()=>{ const m=$('#g_msg'); if(m){ m.focus(); m.scrollIntoView({block:'center'}); } }, 400);
+}
+async function wsRelease(){
+  const mine=myAreas(); if(!mine.length) return vtoast('작업 중인 영역이 없습니다');
+  if(!confirm(mine.join(' · ')+' 영역의 작업 중 표시를 모두 풀까요?\n(올리지 않은 수정이 있으면 내 PC에 그대로 남습니다)')) return;
+  const r=await gLockSet([], mine); if(!r) return;
+  drawList(); arDraw(); if($('#gmod').classList.contains('on')) gDraw(r.rr.join(' · ')+' 작업 중 표시를 풀었습니다.'); else vtoast(r.rr.join(' · ')+' 작업 중 표시를 풀었습니다');
 }
 async function wsGo(){
   const mine=myAreas(), add=[...WSEL].filter(a=>!mine.includes(a)), rm=mine.filter(a=>!WSEL.has(a));
@@ -957,7 +971,8 @@ function gPlan(st){
 function gPushBox(st){
   if(!st) return '';
   const P=gPlan(st), ids=a=>P.by[a].map(x=>scrOf(x.p)).join(' · ');
-  if(!P.n && !P.blocked.length && !P.other.length) return '';
+  const idle=(GITM?myAreas():[]).filter(a=>!P.mine.includes(a));   // 고친 게 없는 내 작업 영역
+  if(!P.n && !P.blocked.length && !P.other.length) return idle.length ? `<div class="pa"><div class="pr">올릴 수정이 없습니다 · 내 작업 영역 <small>${idle.join(' · ')}</small></div></div><div class="grow"><button class="gb pri" onclick="wsRelease()">작업 중 표시 모두 풀기</button></div>` : '';
   let h='';
   for(const a of P.primary) h+=`<div class="pr"><span class="sid">${a}</span><b>${gEsc(blkName(a)||'영역')}</b><em>${arInfo(a).ver?gEsc(arInfo(a).ver)+' → ':''}${nextV(arInfo(a).ver)}</em>${P.mine.includes(a)?'<span class="me">내 작업</span>':''}<small>${ids(a)}</small></div>`;
   for(const a of P.also) h+=`<div class="pr fx">함께 바뀐 화면 <small>${ids(a)}</small> — ${a} 영역 · 버전 그대로</div>`;
@@ -967,7 +982,7 @@ function gPushBox(st){
       h+=`<label class="pr oc ${lock?'dis':''}"><input type="checkbox" ${GOPT.has(x.p)&&!lock?'checked':''} ${lock?'disabled':''} onchange="this.checked?GOPT.add(this.dataset.p):GOPT.delete(this.dataset.p);gDraw()" data-p="${gEsc(x.p)}"><small>${gEsc(x.p)}</small>${lock?' — 화면대장은 Ray만 올립니다':''}</label>`; } }
   return `<div class="pa">${h}</div>
     <div class="grow"><input class="gmsg" id="g_msg" placeholder="바꾼 내용 — 예: 신청자 정보 문구 수정"><button class="gb pri" onclick="gDoPush()" ${P.n&&GH.tok?'':'disabled'}>올리기${P.n?' ('+P.n+')':''}</button></div>
-    ${P.mine.length?`<label class="pchk"><input type="checkbox" id="g_rel" checked>올리면서 작업 끝내기 (${P.mine.join(' · ')} 작업 중 표시 풀기)</label>`:''}`;
+    ${P.mine.length||idle.length?`<label class="pchk"><input type="checkbox" id="g_rel" checked>올리면서 작업 끝내기 (${[...P.mine, ...idle].join(' · ')} 작업 중 표시 풀기${idle.length?' — 고친 게 없는 '+idle.join(' · ')+' 포함':''})</label>`:''}`;
 }
 async function gDoPush(){
   const t=($('#g_msg').value||'').trim(); if(!t){ $('#g_msg').focus(); return vtoast('바꾼 내용을 적으십시오'); }
@@ -981,6 +996,7 @@ async function gDoPush(){
     const also=P.also.flatMap(a=>P.by[a].map(x=>scrOf(x.p)));
     const msg=(tags?tags+' ':'')+t+(also.length?'\n\n함께 수정: '+also.join(' · '):'');
     const n=await gPush(msg, {skip:P.skip, release:rel?P.mine:[]});
+    const idle=myAreas().filter(a=>!P.mine.includes(a)); if(rel && n && idle.length) await gLockSet([], idle);   // 고친 게 없는 내 영역도 작업 끝
     GOPT.clear();
     await gStatus(); await gLocks(); GHB=''; gHist(); Object.keys(GCI).forEach(k=>delete GCI[k]); gChip();
     gDraw(n?'파일 '+n+'개를 올렸습니다'+(tags?' · '+tags:'')+(rel&&P.mine.length?' · 작업 중 표시를 풀었습니다':'')+(P.blocked.length?' · 남이 작업 중인 '+P.blocked.join(' · ')+' 영역 파일은 올리지 않았습니다':'')+'.':'올릴 파일이 없습니다.');
@@ -1407,7 +1423,7 @@ function drawWs(q, hit){
     if(!h) return '';
     const so=q || loGet('ws:'+k)!==false;
     return `<button class="grp ${so?'':'off'}" onclick="togLo('ws:${k}',true)"><i>▾</i>${t}<small>${list.length}</small></button>`+(so?h:''); };
-  return (sec('edit', '수정', mine)+sec('view', '조회', view)) || '<div class="lempty">찾는 화면이 없습니다.</div>';
+  return (mine.length?`<button class="wdone" onclick="wsDone()" title="내 작업 영역을 모두 올리고 작업 중 표시를 풉니다">작업 완료 — 올리고 작업 중 풀기</button>`:'')+(sec('edit', '수정', mine)+sec('view', '조회', view)) || '<div class="lempty">찾는 화면이 없습니다.</div>';
 }
 let LO=null;   // 영역 · 백 단위 펼침 (화면 리스트)
 const loGet = k => { if(!LO) LO=(KEY&&ls.get('lopen',null))||{}; return LO[k]; };
