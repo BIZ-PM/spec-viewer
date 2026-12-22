@@ -7,184 +7,367 @@
 <meta name="claude:search" content="화면 기획용 프로토타입 겸 화면설계서 뷰어. 화면ID 파일(M100.js 등)을 올리면 화면 리스트, 케이스 전환, 설계 설명, 프로토타입 이동을 볼 수 있다. 어두운 바탕에 왼쪽 화면 리스트, 가운데 화면, 오른쪽 케이스 패널로 된 도구다.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
 <style>
-/* ═════════ 기획설계 뷰어 — 실행 파일. 화면 내용은 설계 폴더의 화면ID 파일(M100.js …)에 있다 ═════════ */
-:root{--bg:#12151c;--frame:#1b2029;--line:#2c3340;--txt:#e7eaf0;--sub:#a3acbd;--mute:#7f8aa0;--acc:#3557E8;--red:#E5322D}
+/* ═════════ 기획설계 뷰어 — 실행 파일. 화면 내용은 설계 폴더의 화면ID 파일(M100.js …)에 있다 ═════════
+   스타일 = 비즈플레이 스탠다드 앱(결재함) UI 모양 + 어두운 색 (화면 영역이 도드라지게) */
+:root{
+  --p25:#1e2a4a;--p50:#25304b;--p100:#2f3f6b;--pt:#9fb4ff;--p200:#C9D0F6;--p300:#A2AEF0;--p500:#3D56DF;--p600:#3449C1;--p700:#212F83;
+  --g0:#1b2029;--g50:#20262f;--g100:#12151c;--g200:#262d39;--g300:#2c3340;--g500:#4a5263;--g600:#7f8aa0;--g700:#a3acbd;--g800:#e7eaf0;
+  --err:#E5322D;--errbg:#3a1d1f;--grad:linear-gradient(90deg,#3D56DF,#6E63F2);
+  --acc:var(--p500);--red:var(--err);--line:var(--g300);--txt:var(--g800);--sub:var(--g700);--mute:var(--g600);
+  --gnb:56px;--font:'Pretendard Variable',Pretendard,'Noto Sans KR',system-ui,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--txt);font-family:Pretendard,'Noto Sans KR',system-ui,sans-serif;font-size:14px;line-height:1.5}
-button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
-.top{position:sticky;top:0;z-index:80;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:16px;padding:10px 16px;height:58px}
+body{background:var(--g0);color:var(--txt);font-family:var(--font);font-size:14px;line-height:1.5;letter-spacing:-.005em}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit;letter-spacing:inherit}
+/* ── GNB ── */
+.top{position:sticky;top:0;z-index:80;background:var(--g100);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:16px;padding:0 20px 0 16px;height:var(--gnb);color:#fff}
 .hleft{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
-/* 기획서 이름 — 눌러서 고침. 「한 파일로 내보내기」 파일 이름이 된다 */
-#dname{field-sizing:content;min-width:120px;max-width:100%;height:36px;padding:0 10px;border-radius:8px;border:1px solid transparent;background:none;color:#fff;font:800 17px Pretendard,'Noto Sans KR',sans-serif;outline:none}
-#dname:hover{border-color:var(--line)}#dname:focus{border-color:var(--acc);background:var(--frame)}
-.sbtn{display:none;flex:none;height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--frame);color:#c9d0dc;font-weight:700;font-size:13px}
-.sbtn:hover{color:#fff}
+#dname{field-sizing:content;min-width:120px;max-width:100%;height:36px;padding:0 10px;border-radius:6px;border:1px solid transparent;background:none;color:#fff;font:700 18px var(--font);letter-spacing:-.02em;outline:none}
+#dname:hover{border-color:rgba(255,255,255,.4)}#dname:focus{border-color:#fff;background:rgba(255,255,255,.12)}
+.top button.sbtn,.top .xbtn,.top .dmode,.top .gbtn{height:32px;padding:0 12px;border-radius:6px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-weight:600;font-size:13px;white-space:nowrap}
+.top button.sbtn:hover,.top .xbtn:hover,.top .dmode:hover,.top .gbtn:hover{background:rgba(255,255,255,.24)}
+.top .dmode.on{background:var(--err);border-color:var(--err);color:#fff}
+.sbtn{display:none;flex:none}
 body:has(.nwrap.l-off) .sbtn.hl,body:has(.nwrap.r-off.des) .sbtn.hr{display:inline-block}
-.tools{flex:none}
-.tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.xbtn{flex:none;height:30px;padding:0 10px;border-radius:7px;border:1px solid var(--line);color:var(--sub);font-size:12.5px;font-weight:700;white-space:nowrap}
-.xbtn:hover{background:var(--frame);color:#fff}
+.tools{flex:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.xbtn{flex:none}
 /* 선택해서 내보내기 — 폴더 · 화면 체크 목록 */
 .xwrap{position:relative;flex:none}
-.xpop{display:none;position:absolute;top:38px;left:0;z-index:95;width:320px;border-radius:10px;background:#1f2530;border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.45);font-size:12.5px}
+.xpop{display:none;position:absolute;top:40px;left:0;z-index:95;width:320px;border-radius:12px;background:var(--g0);border:1px solid var(--line);box-shadow:0 12px 32px rgba(34,34,34,.14);font-size:13px;color:var(--txt)}
 .xpop.on{display:block}
-.xpop .xh{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);color:#fff;font-weight:700}
-.xpop .xh button{font-size:12px;color:var(--sub);text-decoration:underline;font-weight:500}
+.xpop .xh{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);font-weight:700}
+.xpop .xh button{font-size:12px;color:var(--mute);text-decoration:underline;font-weight:500}
 .xpop .xl{max-height:55vh;overflow:auto;padding:6px}
-.xpop label{display:flex;align-items:center;gap:8px;height:28px;padding:0 6px;border-radius:5px;color:#c9d0dc;cursor:pointer;white-space:nowrap;overflow:hidden}
-.xpop label:hover{background:#262d39}
-.xpop label.xg{font-weight:800;color:#fff;margin-top:4px}.xpop label.xg small{margin-left:auto;color:var(--mute);font-weight:600}
-.xpop label.xs{padding-left:26px}.xpop label.xs .sid{background:none;padding:0;color:var(--mute);width:34px;flex:none}
+.xpop label{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:6px;color:var(--sub);cursor:pointer;white-space:nowrap;overflow:hidden}
+.xpop label:hover{background:var(--g50)}
+.xpop label.xg{font-weight:700;color:var(--txt);margin-top:4px}.xpop label.xg small{margin-left:auto;color:var(--mute);font-weight:500}
+.xpop label.xs{padding-left:28px}.xpop label.xs .sid{background:none;padding:0;color:var(--mute);width:36px;flex:none}
 .xpop label.xs span.nm{overflow:hidden;text-overflow:ellipsis}
 .xpop input{accent-color:var(--acc);flex:none}
-.xpop .xf{padding:10px 12px;border-top:1px solid var(--line)}
-.xpop .xgo{width:100%;height:34px;border-radius:7px;background:var(--acc);color:#fff;font-weight:700}
-.xpop .xgo:disabled{background:#3a4150;color:var(--mute);cursor:default}
-.tools .tb{height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--frame);color:#c9d0dc;font-weight:700;font-size:13px}
-.tools .tb:hover{color:#fff}
-.dmode{height:38px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--frame);color:#c9d0dc;font-weight:800}
-.dmode:hover{color:#fff}.dmode.on{background:var(--red);border-color:var(--red);color:#fff}
+.xpop .xf{padding:12px 14px;border-top:1px solid var(--line)}
+.xpop .xgo{width:100%;height:36px;border-radius:6px;background:var(--p500);color:#fff;font-weight:600}
+.xpop .xgo:disabled{background:var(--g300);color:var(--mute);cursor:default}
 body.emb .lfoot,body.emb .xwrap{display:none}
 body.cloud .loc{display:none}
 body.sbx .sbx{display:none}
 
-/* B안: 케이스는 화면 위 조작 줄로. 오른쪽 칸은 설계 모드(DESCRIPTION)에서만 */
-.nwrap{padding:0 16px 16px;display:grid;grid-template-columns:240px minmax(0,1fr);gap:12px;align-items:start}
+/* ── 본문 = LNB | 화면 | DESCRIPTION ── */
+.nwrap{display:grid;grid-template-columns:250px minmax(0,1fr);align-items:start;min-height:calc(100vh - var(--gnb))}
 .nwrap .nside{display:none}
-.nwrap.des:not(.r-off){grid-template-columns:240px minmax(0,1fr) 400px}
+.nwrap.des:not(.r-off){grid-template-columns:250px minmax(0,1fr) 400px}
 .nwrap.des:not(.r-off) .nside{display:block}
 .nwrap.l-off .nlist{display:none}
 .nwrap.l-off{grid-template-columns:minmax(0,1fr)}
 .nwrap.l-off.des:not(.r-off){grid-template-columns:minmax(0,1fr) 400px}
-.nlist,.nside{position:sticky;top:58px;background:var(--frame);border:1px solid var(--line);border-radius:14px;padding:16px 10px;max-height:calc(100vh - 74px);overflow:auto}
-.nside{padding:16px}
-/* ── 화면 리스트: 위 = 개수 · 검색 · 접기 / 가운데 = 폴더별 목록(한 줄, 넘치면 …) / 아래 = 읽은 상태 · 파일 도구 */
-.nlist{display:flex;flex-direction:column;padding:0;overflow:hidden;height:calc(100vh - 74px)}
-.lhead{display:flex;align-items:center;gap:6px;padding:10px 10px 8px}
-.lhead input{flex:1;min-width:0;height:30px;padding:0 10px;border-radius:7px;border:1px solid var(--line);background:#151920;color:var(--txt);font:inherit;font-size:12.5px;outline:none}
-.lhead input:focus{border-color:var(--acc)}.lhead input::placeholder{color:var(--mute)}
-.lhead .tg{position:static;flex:none;width:30px;height:30px}
-#nlist{flex:1;overflow:auto;padding:0 6px 10px}
-.lfoot{border-top:1px solid var(--line);padding:8px 12px 10px;font-size:11.5px;color:var(--mute)}
+.nlist,.nside{position:sticky;top:var(--gnb);background:var(--g0);height:calc(100vh - var(--gnb));overflow:auto}
+.nlist{border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+.nside{border-left:1px solid var(--line);padding:24px 20px}
+/* LNB: 위 = 검색 · 접기 / 가운데 = 폴더별 목록 / 아래 = 읽은 상태 · 파일 도구 */
+.lhead{display:flex;align-items:center;gap:6px;padding:20px 16px 12px}
+.lhead input{flex:1;min-width:0;height:34px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:var(--g0);color:var(--txt);font:inherit;font-size:13px;outline:none}
+.lhead input:focus{border-color:var(--p500)}.lhead input::placeholder{color:var(--g600)}
+.lhead .tg{position:static;flex:none;width:34px;height:34px}
+#nlist{flex:1;overflow:auto;padding:0 12px 12px}
+.lfoot{border-top:1px solid var(--line);padding:10px 16px 12px;font-size:12px;color:var(--mute);background:var(--g50)}
 .lfoot b{color:#f0b35a;font-weight:700}
-.ltools{display:flex;gap:2px;margin:4px -6px 0}
-.ltools button{padding:3px 6px;border-radius:5px;font-size:11.5px;color:var(--sub)}
-.ltools button:hover{color:#fff;background:#262d39}
-.lempty{padding:20px 8px;font-size:12px;color:var(--mute);text-align:center}
-.sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;padding:0 34px 10px 6px}
+.ltools{display:flex;gap:2px;margin:6px -6px 0}
+.ltools button{padding:4px 8px;border-radius:6px;font-size:12px;color:var(--sub);font-weight:500}
+.ltools button:hover{color:var(--txt);background:var(--g200)}
+.lempty{padding:24px 8px;font-size:13px;color:var(--mute);text-align:center}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;padding:0 34px 12px 4px}
 .nside .sh{padding-left:0}
-.sh b{font-size:15px;color:#fff}.sh small{font-size:11px;color:var(--mute)}
+.sh b{font:600 20px/28px var(--font);letter-spacing:-.02em;color:var(--txt)}.sh small{font-size:12px;color:var(--mute)}
 .sh .btns{display:flex;gap:6px;width:100%}
-.sh .btns button{font-size:12px;color:var(--sub);border:1px solid var(--line);border-radius:6px;padding:4px 8px;white-space:nowrap}
-.tg{position:absolute;top:12px;right:10px;width:26px;height:26px;border-radius:7px;border:1px solid var(--line);color:var(--sub);font-size:14px;line-height:1;z-index:2}
-.tg:hover{background:#262d39;color:#fff}
-.grp{display:flex;align-items:center;gap:6px;width:100%;text-align:left;height:30px;margin-top:6px;padding:0 6px;font-size:12px;font-weight:800;color:var(--sub)}
-.grp:first-child{margin-top:0}.grp:hover{color:#fff}
+.sh .btns button{font-size:12px;color:var(--sub);border:1px solid var(--line);border-radius:6px;padding:4px 10px;white-space:nowrap}
+.tg{position:absolute;top:20px;right:16px;width:30px;height:30px;border-radius:6px;border:1px solid var(--line);background:var(--g0);color:var(--g700);font-size:14px;line-height:1;z-index:2}
+.tg:hover{background:var(--g50);color:var(--txt)}
+.grp{display:flex;align-items:center;gap:6px;width:100%;text-align:left;height:32px;margin-top:10px;padding:0 8px;font-size:12px;font-weight:600;color:var(--mute)}
+.grp:first-child{margin-top:0}.grp:hover{color:var(--txt)}
 .grp i{font-style:normal;display:inline-block;width:10px;font-size:10px;transition:transform .15s}.grp.off i{transform:rotate(-90deg)}
-.grp small{margin-left:auto;font-weight:600;color:var(--mute)}
-.scr{display:flex;align-items:center;gap:10px;width:100%;height:32px;text-align:left;padding:0 8px 0 10px;border-radius:6px;font-size:13px;color:#c9d0dc;font-weight:500}
+.grp small{margin-left:auto;font-weight:500;color:var(--g500)}
+.scr{display:flex;align-items:center;gap:10px;width:100%;height:36px;text-align:left;padding:0 10px;border-radius:8px;font-size:14px;color:var(--g800);font-weight:400}
 .scr .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.scr .sid{flex:none;width:36px;padding:0;background:none;color:var(--mute);font-weight:600}
-.scr:hover{background:#232935;color:#fff}
-.scr.on{background:#25304b;color:#fff;font-weight:700;box-shadow:inset 3px 0 0 var(--acc)}
-.scr.on .sid{color:#9fb4ff}
-.scr.sub{padding-left:24px}.scr.sub .sid::before{content:'└ ';color:#4a5263}
-.scr.sub .sid{width:48px}
-.sid{font:700 11px/1 ui-monospace,Consolas,monospace;padding:4px 6px;border-radius:5px;background:#2c3340;color:#f0b35a}
-.errs{margin:12px 6px 0;padding:10px;border-radius:8px;background:#3a1d1f;color:#ffb4b0;font-size:12px;line-height:1.6}
+.scr .sid{flex:none;width:38px;padding:0;background:none;color:var(--g600);font-weight:500}
+.scr:hover{background:var(--g50)}
+.scr.on{background:var(--p50);color:#fff;font-weight:600;box-shadow:inset 3px 0 0 var(--p500)}
+.scr.on .sid{color:var(--pt)}
+.scr.sub{padding-left:24px}.scr.sub .sid::before{content:'└ ';color:var(--g500)}
+.scr.sub .sid{width:50px}
+.sid{font:600 11px/1 ui-monospace,Consolas,monospace;padding:4px 6px;border-radius:4px;background:var(--g300);color:#f0b35a}
+.errs{margin:12px 4px 0;padding:10px 12px;border-radius:8px;background:var(--errbg);color:var(--err);font-size:12px;line-height:1.6}
 
-.nstage{overflow:clip;border:1px solid var(--line);background:#F4F6FA}
-/* 화면 위 브라우저 바 — ← = 프로토타입 뒤로, ↻ = 다시 읽기, 주소 칸 = 화면 파일의 url (없으면 화면ID · 이름) */
-.stk{position:sticky;top:58px;z-index:70}
-.cbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 18px;padding:8px 12px;background:var(--frame);border-bottom:1px solid var(--line)}
+/* ── 화면 ── */
+.nstage{overflow:clip;background:var(--g100);min-height:calc(100vh - var(--gnb))}
+.stk{position:sticky;top:var(--gnb);z-index:70}
+/* 케이스 줄 — 결재함 상태 칩(전체 · 대기 · 보류) · 정렬 선택(최신순)과 같은 모양 */
+.cbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px;padding:10px 20px;background:var(--g0);border-bottom:1px solid var(--line)}
 .cbar:empty{display:none}
-.cc{display:flex;align-items:center;gap:8px;font-size:12.5px;position:relative}
-.cc .cl{color:var(--mute);font-weight:600;white-space:nowrap}
-.seg{display:inline-flex;background:#151920;border:1px solid var(--line);border-radius:7px;padding:2px}
-.seg button{height:24px;padding:0 10px;border-radius:5px;font-size:12.5px;color:var(--sub);font-weight:600;white-space:nowrap}
-.seg button:hover{color:#fff}.seg button.on{background:var(--acc);color:#fff}
-.cc select{height:30px;padding:0 28px 0 10px;border-radius:7px;border:1px solid var(--line);background:#151920 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23a3acbd' fill='none' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center;color:var(--txt);font:inherit;font-size:12.5px;appearance:none;max-width:260px}
-.cc select:focus{outline:none;border-color:var(--acc)}
-.cc .wb{height:30px;padding:0 10px;border-radius:7px;border:1px solid var(--line);background:#151920;color:var(--txt);font-size:12.5px}
-.cc .wb b{color:#9fb4ff}
-.wpop{display:none;position:absolute;top:36px;left:0;z-index:90;width:340px;padding:10px;border-radius:10px;background:#1f2530;border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.4)}
+.cc{display:flex;align-items:center;gap:8px;font-size:13px;position:relative}
+.cc .cl{color:var(--g700);font-weight:500;white-space:nowrap}
+.seg{display:inline-flex;gap:6px}
+.seg button{height:30px;padding:0 12px;border-radius:9999px;border:1px solid var(--line);background:var(--g0);font-size:13px;color:var(--g700);font-weight:500;white-space:nowrap}
+.seg button:hover{border-color:var(--g500);color:var(--txt)}.seg button.on{border-color:var(--p500);color:#fff;font-weight:600;background:var(--p500)}
+.cc select{height:32px;padding:0 30px 0 12px;border-radius:6px;border:1px solid var(--line);background:var(--g0) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23a3acbd' fill='none' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center;color:var(--txt);font:inherit;font-size:13px;appearance:none;max-width:260px}
+.cc select:focus{outline:none;border-color:var(--p500)}
+.cc .wb{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:var(--g0);color:var(--txt);font-size:13px}
+.cc .wb b{color:var(--pt)}
+.wpop{display:none;position:absolute;top:38px;left:0;z-index:90;width:340px;padding:12px;border-radius:12px;background:var(--g0);border:1px solid var(--line);box-shadow:0 12px 32px rgba(34,34,34,.14)}
 .wpop.on{display:block}.wpop .wgr{margin-top:8px}
 .wpop .wt{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--sub)}
 .wpop .wt button{font-size:12px;color:var(--sub);text-decoration:underline}
-.cbar .rst{margin-left:auto;font-size:12px;color:var(--mute);text-decoration:underline}.cbar .rst:hover{color:#fff}
-.bbar{display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;background:#E6E9EF;border-bottom:1px solid #D3D8E1;color:#5F6980}
+.cbar .rst{margin-left:auto;font-size:12px;color:var(--mute);text-decoration:underline}.cbar .rst:hover{color:var(--txt)}
+/* 브라우저 헤더 */
+.bbar{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;background:#E6E9EF;border-bottom:1px solid #D3D8E1;color:#5F6980}
 .bbar .dt{display:flex;gap:6px;margin-right:6px}.bbar .dt i{width:11px;height:11px;border-radius:6px;background:#C5CBD6}
 .bbar button{width:26px;height:26px;border-radius:6px;font-size:15px;line-height:1;color:#5F6980}
 .bbar button:hover:not(:disabled){background:#D5DAE3;color:#1F2633}.bbar button:disabled{color:#B3BAC6;cursor:default}
-.bbar .url{flex:1;height:26px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:13px;background:#fff;font-size:12.5px;color:#3A4254;white-space:nowrap;overflow:hidden}
-.bbar .url .sid{font-size:10.5px;padding:3px 5px}
+.bbar .url{flex:1;height:28px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:9999px;background:#fff;font-size:13px;color:#3A4254;white-space:nowrap;overflow:hidden}
+.bbar .url .sid{font-size:10.5px;padding:3px 5px;background:#2c3340;color:#f0b35a}
 .bbar .url small{color:#8A94A6;font-size:12px;overflow:hidden;text-overflow:ellipsis}
 body.full .bbar{display:none}
 #nscreen{position:relative;overflow:hidden;background:#F4F6FA}
-#npt{position:relative;margin:0 auto;transform-origin:0 0;color:#1F2633;font-family:Pretendard,'Noto Sans KR',system-ui,sans-serif;font-size:16px;line-height:1.55}
+#npt{position:relative;margin:0 auto;transform-origin:0 0;color:#1F2633;font-family:Pretendard,'Noto Sans KR',system-ui,sans-serif;font-size:16px;line-height:1.55;letter-spacing:normal}
 #npt a{color:inherit;text-decoration:none}
 #npt a,#npt button{cursor:default}
-#nover{color:#1F2633;font-family:Pretendard,'Noto Sans KR',system-ui,sans-serif;font-size:16px;line-height:1.55}
+#nover{color:#1F2633;font-family:Pretendard,'Noto Sans KR',system-ui,sans-serif;font-size:16px;line-height:1.55;letter-spacing:normal}
 
-.sz{padding:12px 8px;border-top:1px solid var(--line);border-radius:8px}
-.sz.glob{background:#1e2a4a;border:1px solid #2f3f6b;margin:8px 0 6px}
-.sz h5{font-size:13px;color:#e7eaf0;margin-bottom:8px;display:flex;justify-content:space-between}
-.sz h5 span{font-size:11px;color:var(--mute);font-weight:600}
-.sz .gl{font-size:12.5px;color:#c9d0dc;font-weight:700;margin:8px 0 6px}
+/* ── 오른쪽 칸: 케이스(옛 모양) · DESCRIPTION ── */
+.sz{padding:14px 0;border-top:1px solid var(--line)}
+.sz.glob{background:var(--p25);border:1px solid var(--p100);border-radius:12px;padding:14px;margin:8px 0 6px}
+.sz h5{font-size:14px;color:var(--txt);margin-bottom:8px;display:flex;justify-content:space-between}
+.sz h5 span{font-size:12px;color:var(--mute);font-weight:500}
+.sz .gl{font-size:13px;color:var(--sub);font-weight:600;margin:8px 0 6px}
 .sz .gl:first-child{margin-top:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{height:32px;padding:0 12px;border-radius:8px;background:#262d39;color:#c9d0dc;font-size:13px;font-weight:600}
-.chip:hover{background:#303848}.chip.on{background:var(--acc);color:#fff}.chip.off.on{background:#5a6272}
+.chip{height:30px;padding:0 12px;border-radius:9999px;border:1px solid var(--line);background:var(--g0);color:var(--g700);font-size:13px;font-weight:500}
+.chip:hover{border-color:var(--g500)}.chip.on{border-color:var(--p500);color:#fff;background:var(--p500);font-weight:600}.chip.off.on{border-color:var(--g600);color:var(--g700)}
 .wgr{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.wrow{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 9px;border-radius:8px;background:#262d39;color:#c9d0dc;font-size:12.5px;font-weight:600;text-align:left}
+.wrow{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--g0);color:var(--txt);font-size:13px;font-weight:500;text-align:left}
 .wrow span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wrow:hover{background:#303848}
-.sw{flex:none;width:30px;height:18px;border-radius:9px;background:#4a5263;position:relative}
+.wrow:hover{background:var(--g50)}
+.sw{flex:none;width:30px;height:18px;border-radius:9px;background:var(--g500);position:relative}
 .sw::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:7px;background:#fff;transition:left .15s}
-.sw.on{background:var(--acc)}.sw.on::after{left:14px}
-
-.dhead{background:#20262f;border-radius:10px;padding:10px 12px;margin:2px 0 6px}
-.dhead b{margin-left:8px;font-size:14px}.dhead p{font-size:12px;color:var(--sub);margin-top:6px;line-height:1.6}
-.dsc .it{padding:12px 6px;border-top:1px solid var(--line);border-radius:6px}
-.dsc .it:hover{background:#20262f}
-.dsc h6{font-size:13.5px;color:#fff;display:flex;align-items:center;gap:8px;margin-bottom:6px}
-.dsc h6 i{font-style:normal;display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:11px;background:var(--red);color:#fff;font-size:11.5px;font-weight:800}
-.dsc h6 i.c{background:#3a4150;padding:0 7px;border-radius:6px;font-size:11px}
+.sw.on{background:var(--p500)}.sw.on::after{left:14px}
+.dhead{background:var(--p25);border:1px solid var(--p100);border-radius:12px;padding:12px 14px;margin:2px 0 8px}
+.dhead b{margin-left:8px;font-size:15px}.dhead p{font-size:12.5px;color:var(--sub);margin-top:6px;line-height:1.6}
+.dsc .it{padding:14px 6px;border-top:1px solid var(--line)}
+.dsc .it:hover{background:var(--g50)}
+.dsc h6{font-size:14px;color:var(--txt);display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.dsc h6 i{font-style:normal;display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:11px;background:var(--red);color:#fff;font-size:11.5px;font-weight:700}
+.dsc h6 i.c{background:var(--g200);color:var(--g700);padding:0 8px;border-radius:4px;font-size:11px}
 .dsc ul{list-style:none;display:grid;gap:5px}
-.dsc li{font-size:12.5px;color:#c9d0dc;line-height:1.55;padding-left:12px;position:relative}
-.dsc li::before{content:'';position:absolute;left:2px;top:8px;width:4px;height:4px;border-radius:2px;background:#7f8aa0}
-.dsc li b{color:#fff}.dsc li i{font-style:normal;color:#f0b35a;font-weight:700}
+.dsc li{font-size:13px;color:var(--sub);line-height:1.6;padding-left:12px;position:relative}
+.dsc li::before{content:'';position:absolute;left:2px;top:9px;width:4px;height:4px;border-radius:2px;background:var(--g500)}
+.dsc li b{color:#fff}.dsc li i{font-style:normal;color:#f0b35a;font-weight:600}
 #nmk{position:absolute;inset:0;pointer-events:none;z-index:60}
-#nmk .mk{position:absolute;width:24px;height:24px;border-radius:12px;background:var(--red);color:#fff;font:800 12px/24px Pretendard,sans-serif;text-align:center;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(0,0,0,.3)}
+#nmk .mk{position:absolute;width:24px;height:24px;border-radius:12px;background:var(--red);color:#fff;font:700 12px/24px var(--font);text-align:center;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(0,0,0,.3)}
 #nmk .mkb{position:absolute;border:2px solid transparent;border-radius:12px}
-#nmk .mkb.on{border-color:var(--red);background:rgba(229,50,45,.07)}
+#nmk .mkb.on{border-color:var(--red);background:rgba(217,54,54,.07)}
 
-.connect{min-height:520px;display:flex;align-items:center;justify-content:center;padding:40px;color:#1F2633}
-.connect .box{width:560px;background:#fff;border-radius:18px;box-shadow:0 10px 30px rgba(31,38,51,.08),inset 0 0 0 1px #E3E8F1;padding:36px;text-align:center}
-.connect h2{font-size:22px;margin-bottom:8px}.connect p{color:#5F6980;font-size:14px}
-.connect .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:22px}
-.connect .pri{height:46px;padding:0 22px;border-radius:12px;background:var(--acc);color:#fff;font-weight:700;font-size:15px}
-.connect .sec{height:46px;padding:0 18px;border-radius:12px;background:#fff;color:#1F2633;font-weight:700;box-shadow:inset 0 0 0 1px #DDE3EE}
-.connect .drop{margin-top:22px;border:2px dashed #C5CCDA;border-radius:14px;padding:22px;color:#6B7489;font-size:13.5px}
-.connect .drop.on{border-color:var(--acc);background:#EEF2FF;color:var(--acc)}
-.connect .hint{margin-top:16px;font-size:12px;color:#8A94A6;line-height:1.7}
+/* ── 처음 화면 ── */
+.connect{min-height:520px;display:flex;align-items:center;justify-content:center;padding:40px;color:var(--txt);background:var(--g100)}
+.connect .box{width:560px;background:var(--g0);border-radius:16px;border:1px solid var(--line);padding:40px 36px;text-align:center}
+.connect h2{font:600 22px/30px var(--font);letter-spacing:-.02em;margin-bottom:8px}.connect p{color:var(--sub);font-size:14px}
+.connect .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:24px}
+.connect .pri{height:44px;padding:0 22px;border-radius:6px;background:var(--p500);color:#fff;font-weight:600;font-size:15px}
+.connect .pri:hover{background:var(--p600)}
+.connect .sec{height:44px;padding:0 18px;border-radius:6px;background:var(--g0);color:var(--txt);font-weight:600;border:1px solid var(--line)}
+.connect .drop{margin-top:22px;border:2px dashed var(--g500);border-radius:12px;padding:22px;color:var(--g600);font-size:13.5px}
+.connect .drop.on{border-color:var(--p500);background:var(--p50);color:var(--p500)}
+.connect .hint{margin-top:16px;font-size:12px;color:var(--g600);line-height:1.7}
 
-.dropov{display:none;position:fixed;inset:12px;z-index:200;border:3px dashed var(--acc);border-radius:18px;background:rgba(53,87,232,.12);color:#fff;font-size:20px;font-weight:800;align-items:center;justify-content:center;pointer-events:none}
+.dropov{display:none;position:fixed;inset:12px;z-index:200;border:3px dashed var(--p500);border-radius:16px;background:rgba(61,86,223,.12);color:#fff;font-size:20px;font-weight:700;align-items:center;justify-content:center;pointer-events:none}
 body.dragging .dropov{display:flex}
 .pmode.on{background:var(--acc)!important;border-color:var(--acc)!important;color:#fff!important}
 #nscreen .is-lk{cursor:pointer!important}
 #nfl{position:absolute;inset:0;pointer-events:none;z-index:70}
-#nfl span{position:absolute;border-radius:10px;background:rgba(53,87,232,.16);box-shadow:inset 0 0 0 2px rgba(53,87,232,.85);animation:nfl .8s ease-out forwards}
+#nfl span{position:absolute;border-radius:10px;background:rgba(61,86,223,.16);box-shadow:inset 0 0 0 2px rgba(61,86,223,.85);animation:nfl .8s ease-out forwards}
 @keyframes nfl{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
-.vtoast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#fff;color:#1F2633;border-radius:12px;padding:12px 18px;font-weight:700;font-size:13.5px;box-shadow:0 12px 30px rgba(0,0,0,.35);z-index:300}
+.vtoast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#fff;color:#222;border-radius:8px;padding:12px 18px;font-weight:500;font-size:14px;box-shadow:0 12px 30px rgba(0,0,0,.25);z-index:300}
 body.full .pmode{display:none}
-.fsx{display:none;position:fixed;bottom:24px;right:24px;z-index:100;height:40px;padding:0 16px;border-radius:20px;background:rgba(18,21,28,.85);color:#fff;font-size:13.5px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.3)}
-.fsx small{color:#a3acbd;margin-left:4px}.fsx:hover{background:var(--acc)}
+.fsx{display:none;position:fixed;bottom:24px;right:24px;z-index:100;height:40px;padding:0 16px;border-radius:9999px;background:rgba(34,34,34,.85);color:#fff;font-size:13.5px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.fsx small{color:var(--g500);margin-left:4px}.fsx:hover{background:var(--p500)}
 body.full .top,body.full .nlist,body.full .nside{display:none}
 body.full .nwrap{grid-template-columns:minmax(0,1fr);padding:0}
 body.full .fsx{display:block}
 /* 자동 읽기 모드: 폴더 연결 숨김 (파일 넣기 · 끌어다 놓기 = 다른 폴더 파일 추가, 비우기 = 추가한 파일만 빼기) */
 body.live button[onclick^="pickDir"] { display: none !important; }
+
+/* ═════ GitHub 연동 ═════ */
+.top .gbtn{display:inline-flex;align-items:center;gap:8px}
+.gbtn i{width:8px;height:8px;border-radius:4px;background:rgba(255,255,255,.55);flex:none}
+.gbtn.ok i{background:#5EE0A0}.gbtn.new i{background:#FFC857}.gbtn.up i{background:var(--g0)}.gbtn.err i{background:#FF8A8A}
+body.emb .gbtn{display:none}
+body.git .loc,body.git #clr{display:none!important}
+body.git .ltools{display:none}
+.fedit{display:inline-grid;place-items:center;width:22px;height:22px;margin:0 2px 0 4px;border-radius:5px;color:var(--g600);vertical-align:-6px}.fedit:hover{background:var(--g200);color:var(--txt)}
+.gmod{display:none;position:fixed;inset:0;z-index:250;background:rgba(5,8,14,.6);align-items:flex-start;justify-content:center;padding:72px 16px 16px}
+.gmod.on{display:flex}
+.gbox{width:680px;max-height:calc(100vh - 90px);overflow:auto;background:var(--g0);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.2);padding:24px 28px}
+.gbox h3{font:700 20px/28px var(--font);letter-spacing:-.02em;color:var(--txt);display:flex;justify-content:space-between;align-items:center}
+.gbox h3 button{font-size:18px;color:var(--g700);width:32px;height:32px;border-radius:6px}.gbox h3 button:hover{background:var(--g100)}
+.gsec{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.gsec h4{font-size:15px;font-weight:600;color:var(--txt);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.gsec h4 small{font-weight:500;color:var(--mute);font-size:12.5px}
+.gf{display:grid;grid-template-columns:84px 1fr;gap:8px 12px;align-items:center;font-size:13px;color:var(--sub)}
+.gf input,.gmsg{height:36px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:var(--g0);color:var(--txt);font:inherit;font-size:13px;outline:none;min-width:0}
+.gf input:focus,.gmsg:focus{border-color:var(--p500)}
+.gmsg{flex:1}
+.gb{height:36px;padding:0 16px;border-radius:6px;border:1px solid var(--line);background:var(--g0);color:var(--txt);font-weight:600;font-size:13px;white-space:nowrap}
+.gb:hover:not(:disabled){background:var(--g50)}
+.gb.pri{background:var(--p500);border-color:var(--p500);color:#fff}.gb.pri:hover:not(:disabled){background:var(--p600)}
+.gb:disabled{opacity:.4;cursor:default}
+.grow{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.gnote{font-size:12.5px;color:var(--mute);margin-top:8px;line-height:1.65}
+.gnote b{color:var(--sub)}
+.gstat{font-size:13px;color:var(--sub);line-height:1.6}.gstat b{color:var(--txt)}.gstat .e{color:var(--err)}
+.gt{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px;border-top:1px solid var(--g500)}
+.gt td{padding:8px 6px;border-bottom:1px solid var(--line);color:var(--txt);vertical-align:middle}
+.gt td.k{white-space:nowrap;font-weight:600;width:120px}.gt td.p{word-break:break-all}
+.gt select{height:30px;border-radius:6px;border:1px solid var(--line);background:var(--g0);color:var(--txt);font:inherit;font-size:12.5px;padding:0 6px}
+.k-get{color:#f0b35a}.k-put{color:var(--pt)}.k-new{color:#3fbf7f}.k-del{color:var(--err)}.k-cf{color:var(--err)}
+.ginfo{flex:none;max-width:48%;display:flex;gap:8px;align-items:center;font-size:12px;color:#6B7489;white-space:nowrap;overflow:hidden}
+.ginfo span{overflow:hidden;text-overflow:ellipsis}
+.bbar .ginfo button{width:auto;height:26px;padding:0 10px;border-radius:6px;border:1px solid #C5CBD6;font-size:12px;font-weight:600;background:#fff;color:#1F2633}
+.ginfo .lkon{color:#C9281F;font-weight:600}.ginfo .mod{color:#2F55D4;font-weight:600}
+.scr .lk{flex:none;width:7px;height:7px;border-radius:4px;background:#F59E0B}.scr .lk.me{background:#5EE0A0}
+/* ── 영역(코드 + 백 단위, D100 = D100~D199) — 작업 중 · 버전 · 함께 수정. 영역 줄 오른쪽 칩 → 영역 창 ── */
+.ast{flex:none;display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 7px;border-radius:5px;font-size:11px;font-weight:600;color:var(--g600);white-space:nowrap;cursor:pointer}
+.ast:hover{background:var(--g300);color:var(--txt)}
+.ast .ov{color:#f0b35a}.ast .me{color:#5EE0A0}.ast .fx{color:#ff9d97}
+.scr.blk:not(:hover) .ast.idle{visibility:hidden}
+.ginfo .aref{cursor:pointer}.ginfo .aref:hover{text-decoration:underline}
+.ginfo .lkme{color:#2E9E62;font-weight:600}
+.bbar .ginfo .achip{width:auto;height:24px;padding:0 10px;border-radius:12px;border:1px solid #C5CBD6;background:#fff;color:#3A4254;font-size:12px;font-weight:600;white-space:nowrap}
+.bbar .ginfo .achip:hover{border-color:#8A94A6;color:#1F2633}.bbar .ginfo .achip b{font:700 11.5px ui-monospace,Consolas,monospace;color:#B26B00}
+.bbar .ginfo .achip.ov{border-color:#F3C27A;background:#FFF6E8;color:#9A5B00}.bbar .ginfo .achip.me{border-color:#9ED9B8;background:#EAF8F0;color:#1F7A4A}
+.ginfo .mod{display:inline-flex;align-items:center;gap:5px}.ginfo .mod i{width:7px;height:7px;border-radius:4px;background:#2F55D4}
+.apop{display:none;position:fixed;z-index:240;width:360px;max-height:70vh;overflow:auto;border-radius:12px;background:#1f2530;border:1px solid var(--line);box-shadow:0 16px 40px rgba(0,0,0,.45);font-size:12.5px;color:var(--sub)}
+.apop.on{display:block}
+.apop .ah{display:flex;align-items:center;gap:8px;padding:12px 14px 4px}
+.apop .ah b{color:var(--txt);font-size:14px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.apop .ah em{font-style:normal;font-weight:700;color:var(--pt)}
+.apop .ai{padding:0 14px 10px;color:var(--mute);font:600 11.5px ui-monospace,Consolas,monospace}
+.apop .as{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 14px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);color:var(--txt)}
+.apop .as b{color:#f0b35a}.apop .as .me{color:#5EE0A0;font-weight:700}
+.apop .as button{flex:none;height:30px;padding:0 12px;border-radius:6px;background:var(--p500);color:#fff;font-weight:700;font-size:12.5px}
+.apop .as button.sec{background:none;border:1px solid var(--line);color:var(--sub)}
+.apop .at{padding:12px 14px 4px;font-weight:700;color:var(--txt)}
+.apop .lg{padding:8px 14px;border-top:1px solid #262d39}
+.apop .lh{display:flex;justify-content:space-between;gap:8px}.apop .lh b{color:var(--txt)}.apop .lh span{color:var(--mute);font-size:11.5px}
+.apop .lg p{margin-top:2px;color:var(--sub)}.apop .lg p.al{color:var(--mute)}
+.apop .lg.fx .lh b{color:#ff9d97;font-weight:600}
+.apop .ae{padding:6px 14px 14px;color:var(--mute)}
+/* 올리기 — 영역별로 묶어 보여 줌 */
+.pa{margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px;color:var(--sub)}
+.pa .pr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:3px 0}
+.pa .pr b{color:var(--txt)}.pa .pr em{font-style:normal;font-weight:700;color:var(--pt)}
+.pa .pr small{color:var(--mute);font:600 11.5px ui-monospace,Consolas,monospace}
+.pa .pr.no{color:var(--err)}.pa .pr.fx{color:#ff9d97}
+.pa .me{color:#5EE0A0;font-weight:600}
+/* ── 영역 개요(가운데) · 과거본 ── */
+.scr.arow{cursor:pointer}.scr.arow .sid{color:#f0b35a}.scr.arow .nm{font-weight:600}
+.scr.arow.on{background:var(--p50);box-shadow:inset 3px 0 0 #f0b35a}
+.narea{display:none;min-height:520px;background:var(--g100);padding:28px}
+.nstage.av .narea{display:block}.nstage.av #nscreen,.nstage.av .cbar{display:none}
+.scr.kid.d2{padding-left:50px}.scr.kid.d3{padding-left:66px}
+.avg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}   /* 왼쪽 설명(고정) · 오른쪽 대표 화면, 반반 */
+.avg .avbox{order:-1;max-width:none;margin:0;position:sticky;top:112px;max-height:calc(100vh - 128px);overflow:auto;padding:22px 24px}
+.avpv{min-width:0}
+.nstage.av .narea{padding:16px}
+.avpvh{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:13.5px;color:var(--txt);font-weight:600}
+.avpvh small{color:var(--mute);font-weight:500;font-size:12px}.avpvh button{margin-left:auto;font-size:12.5px;color:var(--pt);font-weight:600}
+.pvc{position:relative;overflow:hidden;background:#F4F6FA}
+.pvc.past{box-shadow:inset 0 0 0 4px var(--err)}
+.avm{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--sub)}.avm small{color:var(--mute)}.avm button{margin-left:auto;font-size:12.5px;color:var(--pt);font-weight:600}
+.pvc .pt{margin:0 auto;transform-origin:0 0;color:#1F2633;font-family:Pretendard,'Noto Sans KR',system-ui,sans-serif;font-size:16px;line-height:1.55;pointer-events:none}
+.pvc .pt a{color:inherit;text-decoration:none}
+.avg .avl .lg{flex-wrap:wrap;row-gap:2px}.avg .avl .lg .lw{order:3;flex-basis:100%;padding-left:104px}
+.avbox{max-width:880px;margin:0 auto;background:var(--g0);border:1px solid var(--line);border-radius:14px;padding:26px 30px}
+.avh{display:flex;align-items:center;gap:10px}.avh b{font-size:20px;color:var(--txt);flex:1}.avh em{font-style:normal;font-size:15px;font-weight:700;color:var(--pt)}
+.avs{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:13.5px;color:var(--txt)}
+.avs b{color:#f0b35a}.avs .me{color:#5EE0A0;font-weight:700}
+.avs button,.avl button{height:32px;padding:0 14px;border-radius:6px;background:var(--p500);color:#fff;font-weight:700;font-size:13px;flex:none}
+.avs button.sec,.avl button{background:none;border:1px solid var(--line);color:var(--sub)}.avl button:hover{color:var(--txt);border-color:var(--g500)}
+.avt{margin-top:22px;font-size:14px;font-weight:700;color:var(--txt)}
+.avd{margin-top:8px;display:grid;gap:6px}.avd li{list-style:none;font-size:13.5px;color:var(--sub);line-height:1.6;padding-left:12px;position:relative}
+.avd li::before{content:'';position:absolute;left:2px;top:9px;width:4px;height:4px;border-radius:2px;background:var(--g600)}.avd li b{color:var(--txt)}
+.ave{margin-top:8px;font-size:13px;color:var(--mute);line-height:1.7}.ave code{font:600 12px ui-monospace,Consolas,monospace;color:var(--pt)}
+.avl{margin-top:8px}.avl .lg{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--g200)}
+.avl .lg .lv{width:92px;flex:none;font-weight:700;color:var(--txt)}.avl .lg.fx .lv{color:#ff9d97;font-weight:600;font-size:12.5px}
+.avl .lg .lt{flex:1;min-width:0;font-size:13px;color:var(--sub)}.avl .lg .lt small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.avl .lg .lw{flex:none;font-size:12px;color:var(--mute);white-space:nowrap}
+.avl .lg .now{flex:none;font-size:12px;font-weight:700;color:#5EE0A0;width:74px;text-align:center}
+.avl .lg.on{background:rgba(229,50,45,.08)}.avl .lg.on .now{color:var(--err)}
+.nstage.pastcur #nscreen{box-shadow:inset 0 0 0 4px var(--err)}
+.bbar .pbar{flex:none;display:flex;align-items:center;gap:8px;padding:0 4px 0 10px;height:26px;border-radius:13px;background:var(--err);color:#fff;font-size:12px;font-weight:700;white-space:nowrap}
+.bbar .pbar button{width:auto;height:20px;padding:0 8px;border-radius:10px;background:#fff;color:var(--err);font-size:11.5px;font-weight:700}
+.asum{margin:2px 0 8px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);cursor:pointer;font-size:12px;color:var(--sub)}
+.asum:hover{border-color:var(--g500)}.asum b{color:#f0b35a;font-size:12.5px}.asum p{margin-top:4px;line-height:1.55}.asum span{display:block;margin-top:4px;color:var(--pt);font-weight:600}
+/* ── 작업장 — 전체 조회 / 작업장(내가 작업 중인 영역만). 「수정」 = 영역 고르기 → 작업 중 표시 ── */
+.lfold{display:flex;gap:2px;padding:0 12px 6px}
+.lfold button{padding:3px 6px;border-radius:5px;font-size:11.5px;color:var(--g600)}.lfold button:hover{color:var(--txt);background:var(--g200)}
+.lmode{display:none;align-items:center;justify-content:space-between;gap:8px;padding:0 16px 10px}
+body.git .lmode{display:flex}
+.lmode .seg button small{margin-left:5px;font-weight:700;opacity:.8}
+.lmode .wbtn{flex:none;height:28px;padding:0 10px;border-radius:6px;background:var(--p500);color:#fff;font-size:12.5px;font-weight:700;white-space:nowrap}
+.lmode .wbtn.sec{background:none;border:1px solid var(--line);color:var(--sub)}.lmode .wbtn.sec:hover{color:var(--txt)}
+.scr .who{flex:none;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:600;color:#f0b35a}.scr .who.me{color:#5EE0A0}
+.grp .who{margin-left:6px;font-size:11px;font-weight:600;color:#f0b35a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wsh{display:flex;align-items:center;gap:8px;margin:2px 8px 4px;font-size:11px;font-weight:700;color:var(--g500)}
+.wempty{margin:24px 12px;text-align:center;font-size:12.5px;color:var(--mute);line-height:1.7}
+.wempty button{margin-top:10px;height:32px;padding:0 14px;border-radius:6px;background:var(--p500);color:#fff;font-weight:700}
+.wt td.c{width:112px}.wt .seg button:disabled{opacity:.3;cursor:default}.wt tr.off .sid{opacity:.7}.wt .vw{color:var(--sub);font-weight:600}
+.wt td.n{width:64px;color:var(--mute);font-size:12px}.wt td.s{width:150px;font-size:12.5px}
+.wt tr.dis td{color:var(--g600)}.wt tr:not(.th):not(.dis){cursor:pointer}.wt tr:not(.th):not(.dis):hover td{background:var(--g50)}
+.wt .ov{color:#f0b35a;font-weight:600}.wt .me{color:#5EE0A0;font-weight:600}.wt .ad{color:var(--pt);font-weight:600}.wt .rm{color:var(--err);font-weight:600}
+.wt tr.gh td{padding-top:14px;font-weight:700;color:var(--txt);border-bottom:1px solid var(--g500)}
+.scr.empty:not(:hover) .ast.idle{visibility:hidden}
+.pchk{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;color:var(--sub);cursor:pointer}.pchk input{accent-color:var(--p500)}
+/* 화면대장 · 묶음 리스트 */
+.ac{display:inline-block;font:700 11px/1 ui-monospace,Consolas,monospace;color:#f0b35a;background:var(--g300);padding:3px 6px;border-radius:4px}
+.grp .ac{margin-right:2px}.grp.warn{color:#f0b35a;cursor:default}.grp.warn i{transform:none}
+.scr .car{flex:none;width:12px;font-style:normal;font-size:10px;color:var(--g600);text-align:center;transition:transform .15s;cursor:pointer}
+.scr .car:hover{color:var(--txt)}.scr .car.off{transform:rotate(-90deg)}.scr .car.none{visibility:hidden}
+.scr.blk{padding-left:6px;gap:6px}.scr.blk .sid{margin-right:4px}
+.scr.kid{padding-left:34px}.scr.kid .sid::before{content:'└ ';color:var(--g500)}.scr.kid .sid{width:50px}
+.scr.empty{color:var(--g600)}
+.scr .cnt{flex:none;font-size:11px;color:var(--g600)}
+.lbox{width:860px}
+.gt.lt tr.th td{color:var(--mute);font-weight:500;font-size:12px}
+.gt.lt{table-layout:fixed}.gt.lt td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gt.lt td.ids{white-space:normal}
+.gt.lt tr.th td:nth-child(1){width:80px}.gt.lt tr.th td:nth-child(3){width:80px}.gt.lt tr.th td:nth-child(4){width:90px}.gt.lt tr.th td:nth-child(5){width:70px}.gt.lt tr.th td:nth-child(6){width:180px}
+.gt.lt tr:not(.th){cursor:pointer}.gt.lt tr:not(.th):hover td{background:var(--g50)}
+.gt.lt td.ids span{display:inline-block;margin:1px 4px 1px 0;font:600 11.5px ui-monospace,Consolas,monospace;color:var(--pt)}
+.gt.lt td.ids span:hover{text-decoration:underline}.gt.lt td.ids em{font-style:normal;color:var(--g600)}
+.wtxt{color:#f0b35a}
+.gan{display:inline-block;margin-left:8px;padding:1px 6px;border-radius:4px;border:1px dashed var(--g500);color:var(--g600);font-size:11px;font-weight:600;vertical-align:1px}
+.gt tr.ga td{color:var(--g600)}.gt tr.ga .ac,.gt tr.ga .sid{opacity:.6}
+.scr.ga .nm{color:var(--g600)}
+.gt.la em.mn{font-style:normal;margin-left:8px;color:var(--pt);font-size:12px;font-family:ui-monospace,Consolas,monospace}
+.dgmod{padding:24px}
+.dgbox{width:min(1280px,100%);height:calc(100vh - 48px);display:flex;flex-direction:column;background:var(--g0);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.dgh{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.dgh b{font-size:16px}.dgh small{flex:1;color:var(--mute);font-size:12px}
+.dgx{width:32px;height:32px;border-radius:6px;font-size:18px;color:var(--g700)}.dgx:hover{background:var(--g200)}
+#dgfr{flex:1;width:100%;border:0;background:#fff}
+.lfr{display:flex;align-items:center;gap:14px}
+.gsep{margin:14px 8px 2px;font-size:11px;font-weight:700;color:var(--g500);letter-spacing:.04em}
+.gsep:first-child{margin-top:0}
+.ltab{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;font-size:13px;color:var(--sub)}
+.ltab .seg button small{margin-left:6px;font-weight:500;opacity:.75}
+.ltab label{display:flex;align-items:center;gap:6px;cursor:pointer}.ltab input{accent-color:var(--p500)}
+.gt.la{table-layout:fixed}
+.gt.la tr.th td:nth-child(1){width:84px}.gt.la tr.th td:nth-child(2){width:230px}.gt.la tr.th td:nth-child(3){width:130px}
+.gt.la tr.ar td.nt{color:var(--sub);font-size:12.5px}
+.gt.lt.in tr.th td:nth-child(1){width:80px}.gt.lt.in tr.th td:nth-child(3){width:72px}.gt.lt.in tr.th td:nth-child(4){width:84px}.gt.lt.in tr.th td:nth-child(5){width:64px}.gt.lt.in tr.th td:nth-child(6){width:104px}.gt.lt.in tr.th td:nth-child(7){width:96px}
+.gt.lt.in td.lm{color:var(--mute)}
+.gt.la tr.th td{color:var(--mute);font-weight:500;font-size:12px}
+.gt.la tr.ar{cursor:pointer}.gt.la tr.ar:hover td,.gt.la tr.ar.on td{background:var(--g50)}
+.gt.la tr.ar td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gt.la tr.ar td small{margin-left:8px;color:var(--mute);font-size:12px}
+.gt.la tr.ar .car{display:inline-block;width:14px;font-style:normal;font-size:10px;color:var(--g600);transition:transform .15s}.gt.la tr.ar .car.off{transform:rotate(-90deg)}
+.gt.la tr.sub > td{padding:4px 0 12px 22px;background:var(--g50)}
+.gt.lt.in{margin:0;border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -192,6 +375,9 @@ body.live button[onclick^="pickDir"] { display: none !important; }
   <div class="hleft"><button class="sbtn hl" onclick="togSide('l')" title="화면 리스트 펼치기">» 화면 리스트</button><input id="dname" spellcheck="false" title="기획서 이름 — 눌러서 고치기. 「한 파일로 내보내기」 파일 이름이 됩니다">
     <span class="xwrap sbx"><button class="xbtn" onclick="togX(event)" title="고른 화면을 HTML 한 파일로 다운로드">한 파일로 내보내기 ▾</button><div class="xpop" id="xpop"></div></span></div>
   <div class="tools">
+    <button class="dmode" onclick="dgView()" title="디자인 가이드 — 모든 화면 기획의 기준">디자인 가이드</button>
+    <button class="dmode" onclick="lgView()" title="화면ID 관리대장 (조회)">화면대장</button>
+    <button class="gbtn" id="gbtn" onclick="gOpen()" title="GitHub 저장소와 받기 · 올리기"><i></i><span>GitHub 연결</span></button>
     <button class="dmode" id="dbtn" onclick="togDesign()">설계</button>
     <button class="dmode" onclick="togFull()" title="전체화면 (F · Esc)">⛶ 전체화면</button>
     <button class="sbtn hr" id="hrb" onclick="togSide('r')" title="펼치기">« 케이스</button></div>
@@ -199,15 +385,614 @@ body.live button[onclick^="pickDir"] { display: none !important; }
 <button class="fsx" onclick="togFull(false)">✕ 닫기 <small>F · Esc</small></button>
 <input type="file" id="fin" webkitdirectory multiple hidden><input type="file" id="ffi" accept=".js" multiple hidden>
 <div class="dropov">여기에 놓으면 화면이 추가돼요</div>
+<div class="apop" id="apop"></div>
+<div class="gmod" id="wmod" onclick="if(event.target===this) wsClose()"><div class="gbox lbox" id="wbox"></div></div>
+<div class="gmod" id="gmod" onclick="if(event.target===this) gClose()"><div class="gbox" id="gbox"></div></div>
+<div class="gmod dgmod" id="dgmod" onclick="if(event.target===this) dgClose()"><div class="dgbox"><div class="dgh"><b>디자인 가이드</b><small id="dgsrc"></small><button class="gb" onclick="dgWin()">새 창으로</button><button class="dgx" onclick="dgClose()" title="닫기">✕</button></div><iframe id="dgfr" title="디자인 가이드"></iframe></div></div>
+<div class="gmod" id="lmod" onclick="if(event.target===this) lgClose()"><div class="gbox lbox"><h3>화면대장<button onclick="lgClose()" title="닫기">✕</button></h3>
+  <div class="grow"><input class="gmsg" id="lq2" placeholder="화면ID · 이름 · 담당 · 업무코드 검색" oninput="lgDraw()" spellcheck="false"></div><div id="lgbody"></div></div></div>
 <div class="nwrap" id="nwrap">
   <aside class="nlist">
     <div class="lhead"><input id="lq" placeholder="화면ID · 이름 검색" spellcheck="false"><button class="tg" onclick="togSide('l')" title="접기">«</button></div>
+    <div class="lmode" id="lmode"></div>
+    <div class="lfold" id="lfold"><button onclick="foldAll(0)" title="코드만 보기">전체 접기</button><button onclick="foldAll(1)" title="코드를 펼치고 영역 줄까지만">영역 접기</button><button onclick="foldAll(2)" title="화면까지 모두">모두 펼치기</button></div>
     <div id="nlist"></div>
     <div class="lfoot"><div id="fold"></div>
       <div class="ltools"><button class="loc" onclick="pickDir()" title="설계 폴더 연결 · 바꾸기">폴더 연결</button><button onclick="pickFiles()" title="화면ID 파일 추가 (끌어다 놓아도 됨)">파일 넣기</button><button onclick="reread()" title="다시 읽기 (F5)">다시 읽기</button><button id="clr" onclick="clearAll()" title="넣은 파일 비우기">비우기</button></div></div></aside>
-  <div class="nstage"><div class="stk"><div class="cbar" id="ncase"></div><div class="bbar" id="bbar"></div></div><div id="nscreen"><div id="npt"></div></div></div>
+  <div class="nstage"><div class="stk"><div class="cbar" id="ncase"></div><div class="bbar" id="bbar"></div></div><div id="nscreen"><div id="npt"></div></div><div class="narea" id="narea"></div></div>
   <aside class="nside"><button class="tg" onclick="togSide('r')" title="접기">»</button><div id="nside"></div></aside>
 </div>
+
+<script>
+/* ═════════════════════════════════════════════════════════════════════
+   GitHub 연동 — 화면 저장소(비공개 가능)와 받기 · 올리기 · 새 버전 알림 · 작업 중 표시
+   · 보기만: 내 PC 폴더 없이 저장소 최신본을 바로 연다 (검수 · 공유용)
+   · 작업 폴더: 내 PC 폴더(저장소 전체 사본)를 연결 → 받기 / 올리기. Claude Code는 이 폴더에서 고친다. F5 = 이 폴더 다시 읽기
+   · 동시 수정: 받은 뒤 남이 먼저 고친 파일은 「둘 다 고침」으로 막고, 올리는 사이 누가 먼저 올리면 올리기를 거절한다
+   · 작업 중 표시: 저장소의 _작업중.json (영역 → 누가 · 언제). 이 파일은 받기 · 올리기 대상이 아니다
+   · 영역 = 코드 + 백 단위(D100 = D100~D199). 작업 중 · 버전 · 수정이력은 영역 단위 — 아래 「영역」 참고
+   토큰 · 설정은 이 브라우저에만 저장한다. 서버 없음 — 브라우저가 GitHub API를 바로 부른다.
+   ═════════════════════════════════════════════════════════════════════ */
+const GH = { cfg: Object.assign({repo:'BIZ-PM/BIZ-spec', branch:'main', root:'화면'}, JSON.parse(localStorage.getItem('gh:cfg')||'{}')), tok: localStorage.getItem('gh:tok')||'', me:null };
+(()=>{ const q=new URLSearchParams(location.search); if(q.get('repo')){ GH.cfg.repo=q.get('repo'); if(q.get('branch')) GH.cfg.branch=q.get('branch'); if(q.get('root')!==null) GH.cfg.root=q.get('root'); } })();
+let GVIS=false, GITM=false, GDIR=null, GHEAD='', GSEEN='', GTREE={}, GSHOWN={}, GLOCKS={}, GST=null, GNEW=0, GERR='', GBUSY=false, GPOLL=0;
+const GAPI = new URLSearchParams(location.search).get('api') || 'https://api.github.com';   // 시험용 주소 바꾸기 (평소엔 GitHub)
+const GCF={};   // 둘 다 고친 파일 → 'theirs'(받은 것으로) · 'mine'(내 것으로) · ''(그대로)
+const LOCKF='_작업중.json';
+const GSKIP = p => /(^|\/)\.git(\/|$)/.test(p) || p===LOCKF || /(^|\/)(desktop\.ini|Thumbs\.db|\.DS_Store)$/i.test(p) || /(^|\/)~\$/.test(p);
+const gKey = () => GH.cfg.repo+'@'+GH.cfg.branch;
+const gPre = () => { const r=(GH.cfg.root||'').replace(/^\/+|\/+$/g,''); return r ? r+'/' : ''; };
+const gEsc = t => String(t==null?'':t).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+
+/* ── 저장 (토큰 · 설정 = localStorage, 폴더 · 기준 · 파일 캐시 = IndexedDB) ── */
+const gdb=(mode,fn)=>new Promise((res,rej)=>{ const o=indexedDB.open('spec-git',1); o.onupgradeneeded=()=>o.result.createObjectStore('k'); o.onerror=()=>rej(o.error);
+  o.onsuccess=()=>{ const tx=o.result.transaction('k',mode), r=fn(tx.objectStore('k')); tx.oncomplete=()=>res(r&&r.result); tx.onerror=()=>rej(tx.error); }; });
+const gGet=k=>gdb('readonly',s=>s.get(k)).catch(()=>undefined), gPut=(k,v)=>gdb('readwrite',s=>s.put(v,k)).catch(()=>{}), gDel=k=>gdb('readwrite',s=>s.delete(k)).catch(()=>{});
+const gBase = async () => (await gGet('base:'+gKey()))||{};   // 마지막으로 받기 · 올리기 한 때의 파일별 sha
+const gSetBase = b => gPut('base:'+gKey(), b);
+
+/* ── GitHub API ── */
+async function gh(path, opt={}){
+  const h={Accept:'application/vnd.github+json'}; if(GH.tok) h.Authorization='Bearer '+GH.tok; if(opt.body) h['Content-Type']='application/json';
+  let r; try{ r=await fetch(GAPI+path, {method:opt.method||'GET', headers:h, body:opt.body?JSON.stringify(opt.body):undefined, cache:'no-store'}); }
+  catch(e){ throw new Error('GitHub에 연결할 수 없습니다(회사망 · 인터넷 확인)'); }
+  if(!r.ok){ let m=''; try{ m=(await r.json()).message||''; }catch(e){} const e=new Error(gErrMsg(r.status,m)); e.status=r.status; e.raw=m; throw e; }
+  return r.status===204?null:r.json();
+}
+function gErrMsg(s,m){
+  if(s===401) return '토큰이 맞지 않거나 만료되었습니다';
+  if(s===404) return '저장소 · 브랜치를 찾을 수 없습니다(비공개 저장소면 토큰과 권한을 확인하십시오)';
+  if(s===403) return /rate limit/i.test(m) ? 'GitHub 사용 한도를 넘었습니다. 토큰을 넣으면 한도가 늘어납니다' : '권한이 없습니다(토큰에 이 저장소 Contents 쓰기 권한이 있는지 확인하십시오)';
+  if(s===409 && /empty/i.test(m)) return '저장소가 비어 있습니다';
+  if(s===409||s===422) return '다른 사람이 먼저 올렸습니다. 「상태 확인」 후 다시 하십시오';
+  return 'GitHub 오류 '+s+(m?' · '+m:'');
+}
+const R = p => '/repos/'+GH.cfg.repo+p;
+const enc = p => p.split('/').map(encodeURIComponent).join('/');
+const TE=new TextEncoder(), TD=new TextDecoder();
+const b64dec = s => { const b=atob(s.replace(/\s/g,'')); const u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; };
+const b64enc = u => { let s=''; for(let i=0;i<u.length;i+=0x8000) s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(s); };
+async function gsha(u){ const h=TE.encode('blob '+u.length+'\0'), a=new Uint8Array(h.length+u.length); a.set(h); a.set(u,h.length);   // git 과 같은 파일 sha
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-1',a))].map(x=>x.toString(16).padStart(2,'0')).join(''); }
+async function pool(list, n, fn){ const out=[]; let i=0; await Promise.all(Array.from({length:Math.min(n,list.length)}, async()=>{ while(i<list.length){ const k=i++; out[k]=await fn(list[k]); } })); return out; }
+async function gHead(){ try{ return (await gh(R('/git/ref/heads/'+enc(GH.cfg.branch)))).object.sha; }catch(e){ if(e.status===409) return ''; throw e; } }   // '' = 빈 저장소
+async function gTree(head){ if(!head) return {}; const c=await gh(R('/git/commits/'+head)); const t=await gh(R('/git/trees/'+c.tree.sha+'?recursive=1'));
+  const m={}; for(const x of t.tree) if(x.type==='blob' && !GSKIP(x.path)) m[x.path]=x.sha; return m; }
+async function gBlob(sha){ let u=await gGet('blob:'+sha); if(u) return u; const r=await gh(R('/git/blobs/'+sha)); u=b64dec(r.content); gPut('blob:'+sha,u); return u; }
+
+/* ── 내 PC 작업 폴더 ── */
+async function gWalk(dir, pre='', out={}){
+  for await (const [n,h] of dir.entries()){ const p=pre+n; if(GSKIP(p)) continue;
+    if(h.kind==='directory') await gWalk(h, p+'/', out);
+    else { const u=new Uint8Array(await (await h.getFile()).arrayBuffer()); out[p]={u, sha:await gsha(u)}; } }
+  return out;
+}
+async function gSub(dir, path){ for(const x of path.split('/').filter(Boolean)){ try{ dir=await dir.getDirectoryHandle(x); }catch(e){ return null; } } return dir; }
+async function gWrite(p,u){ const ps=p.split('/'); let d=GDIR; for(const x of ps.slice(0,-1)) d=await d.getDirectoryHandle(x,{create:true});
+  const w=await (await d.getFileHandle(ps[ps.length-1],{create:true})).createWritable(); await w.write(u); await w.close(); }
+async function gRemove(p){ const ps=p.split('/'); let d=GDIR; try{ for(const x of ps.slice(0,-1)) d=await d.getDirectoryHandle(x); await d.removeEntry(ps[ps.length-1]); }catch(e){} }
+const gPerm = async () => { try{ return GDIR && (await GDIR.queryPermission({mode:'readwrite'}))==='granted'; }catch(e){ return false; } };
+
+/* ── 상태: 파일마다 내 PC(l) · GitHub(r) · 기준(b) sha 비교 ── */
+const GK = {get:['받을 것','k-get'], 'del-remote':['GitHub에서 지움','k-get'], put:['올릴 것','k-put'], new:['새 파일','k-new'], 'del-mine':['내 PC에서 지움','k-del'], cf:['둘 다 고침','k-cf']};
+async function gStatus(){
+  const head=await gHead(), remote=await gTree(head); GHEAD=GSEEN=head; GTREE=remote;
+  if(!GDIR) return (GST={head, rows:[], base:{}});
+  const local=await gWalk(GDIR), base=await gBase(), rows=[];
+  for(const p of new Set([...Object.keys(remote), ...Object.keys(local), ...Object.keys(base)])){
+    const r=remote[p], l=local[p]&&local[p].sha, b=base[p];
+    if(l===r){ if(r) base[p]=r; else delete base[p]; continue; }
+    let k;
+    if(l===undefined) k = b===r ? 'del-mine' : 'get';
+    else if(r===undefined) k = b===undefined ? 'new' : (b===l ? 'del-remote' : 'cf');
+    else k = b===r ? 'put' : (b===l ? 'get' : 'cf');
+    rows.push({p, k, r, l, u:local[p]&&local[p].u});
+  }
+  rows.sort((a,b)=>a.p.localeCompare(b.p,'ko',{numeric:true}));
+  await gSetBase(base);
+  return (GST={head, rows, base});
+}
+const gGetRows = st => st.rows.filter(x=>x.k==='get'||x.k==='del-remote'||(x.k==='cf'&&GCF[x.p]==='theirs'));
+const gPutRows = st => st.rows.filter(x=>x.k==='put'||x.k==='new'||x.k==='del-mine'||(x.k==='cf'&&GCF[x.p]==='mine'));
+async function gPull(){
+  const st=await gStatus(), list=gGetRows(st), base=st.base;
+  await pool(list.filter(x=>x.r), 6, x=>gBlob(x.r));
+  for(const x of list){ if(x.r){ await gWrite(x.p, await gBlob(x.r)); base[x.p]=x.r; } else { await gRemove(x.p); delete base[x.p]; } delete GCF[x.p]; }
+  await gSetBase(base); return list.length;
+}
+// o.skip = 빼고 올릴 파일(남이 작업 중인 영역) · o.release = 같은 커밋에서 내 작업 중 표시를 풀 영역
+async function gPush(msg, o={}){
+  const st=await gStatus(), list=gPutRows(st).filter(x=>!(o.skip && o.skip.has(x.p))), base=st.base;
+  if(!list.length) return 0;
+  if(!st.head) throw new Error('저장소가 비어 있습니다. GitHub에서 README 하나를 만들어 저장소를 시작한 뒤 다시 하십시오');
+  const tree=await pool(list, 4, async x=> x.u
+    ? {path:x.p, mode:'100644', type:'blob', sha:(await gh(R('/git/blobs'),{method:'POST', body:{content:b64enc(x.u), encoding:'base64'}})).sha}
+    : {path:x.p, mode:'100644', type:'blob', sha:null});
+  if(o.release && o.release.length){   // 작업 끝 — 파일과 작업 중 해제를 커밋 하나로 (그사이 누가 올렸으면 아래 PATCH가 통째로 거절)
+    await gLocks(); const m={...GLOCKS}; delete m.__sha; let ch=false;
+    for(const k of Object.keys(m)) if(o.release.includes(blk(k)) && m[k].who===meId()){ delete m[k]; ch=true; }
+    if(ch) tree.push({path:LOCKF, mode:'100644', type:'blob', content:JSON.stringify(m,null,1)+'\n'});
+  }
+  const c=await gh(R('/git/commits/'+st.head));
+  const t=await gh(R('/git/trees'),{method:'POST', body:{base_tree:c.tree.sha, tree}});
+  const nc=await gh(R('/git/commits'),{method:'POST', body:{message:msg, tree:t.sha, parents:[st.head]}});
+  await gh(R('/git/refs/heads/'+enc(GH.cfg.branch)),{method:'PATCH', body:{sha:nc.sha, force:false}});   // 그사이 누가 올렸으면 여기서 거절됨
+  for(const x of list){ if(x.u) base[x.p]=x.l; else delete base[x.p]; delete GCF[x.p]; }
+  await gSetBase(base); GHEAD=GSEEN=nc.sha; return list.length;
+}
+
+/* ── 뷰어에 싣기: 작업 폴더가 있으면 내 PC 파일, 없으면 GitHub 최신본. 화면 폴더(root) 아래 .js만 ── */
+async function gLoad(){
+  const pre=gPre(); let files=[];
+  if(GDIR){
+    const d=pre?await gSub(GDIR,pre):GDIR, local=d?await gWalk(d):{};
+    for(const p in local) if(/\.js$/i.test(p)) files.push({name:p, code:TD.decode(local[p].u)});
+  } else {
+    const head=await gHead(); GTREE=await gTree(head); GHEAD=GSEEN=head;
+    const ps=Object.keys(GTREE).filter(p=>p.startsWith(pre) && /\.js$/i.test(p));
+    const us=await pool(ps, 8, p=>gBlob(GTREE[p]));
+    GSHOWN={}; files=ps.map((p,i)=>{ GSHOWN[p]=GTREE[p]; return {name:p.slice(pre.length), code:TD.decode(us[i])}; });
+  }
+  // 화면 폴더 맨 위 _폴더.js만 쓴다(하위 폴더 안 _폴더.js는 옛 작업 폴더 것이라 뺌). 없으면 폴더 이름순으로 만든다
+  files=files.filter(f=>f.name===FD || f.name===LG_FILE || !/(^|\/)_(폴더|화면대장)\.js$/.test(f.name));
+  if(!files.some(f=>f.name===FD)){ const ds=[...new Set(files.map(f=>f.name.includes('/')?f.name.slice(0,f.name.lastIndexOf('/')):'').filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko',{numeric:true}));
+    if(ds.length) files.push({name:FD, code:'folders('+JSON.stringify(ds)+')', gen:true}); }
+  LOADED=[...files, ...LOADED.filter(f=>f.mem && !files.some(x=>x.name===f.name))];
+  rebuild();
+}
+async function gReread(){
+  if(GBUSY) return; GBUSY=true; GERR='';
+  if(PAST){ PAST=null; document.body.classList.remove('past'); $('.nstage').classList.remove('pastcur'); }
+  try{ if(GDIR && !(await gPerm())) { GBUSY=false; return gConnectBox(); } await gLoad(); gLocks().then(()=>{ if(STARTED) drawList(); }); gHist(); if(GDIR) gStatus().then(gChip).catch(e=>{ GERR=e.message; gChip(); }); }
+  catch(e){ GERR=e.message; LOADED=LOADED.filter(f=>f.mem); rebuild(); }
+  GBUSY=false; gChip();
+}
+function gFold(){
+  const n=SCREENS.length;
+  $('#fold').innerHTML = `<b>GitHub</b> · ${gEsc(GH.cfg.repo.split('/')[1]||GH.cfg.repo)}${GDIR?' · 폴더 '+gEsc(GDIR.name):' · 보기만'}<button class="fedit" onclick="gPickDir()" title="${GDIR?'작업 폴더 바꾸기':'작업 폴더 연결'}"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10.5 2.5l3 3L5 14H2v-3z"/><path d="M9 4l3 3"/></svg></button>${n?' · 화면 '+n+'개':''}`;
+}
+
+/* ── 상단 상태 버튼 ── */
+function gChip(){
+  const b=$('#gbtn'); if(!b) return; let c='', t='GitHub 연결';
+  if(GITM){
+    if(GERR){ c='err'; t='GitHub 오류'; }
+    else if(GDIR && GST){ const g=gGetRows(GST).length, p=GST.rows.filter(x=>x.k==='put'||x.k==='new'||x.k==='del-mine').length, cf=GST.rows.filter(x=>x.k==='cf').length;
+      const parts=[]; if(g) parts.push('받을 것 '+g); if(p) parts.push('올릴 것 '+p); if(cf) parts.push('둘 다 고침 '+cf);
+      c = cf||g ? 'new' : p ? 'up' : 'ok'; t = parts.length ? parts.join(' · ') : 'GitHub · 최신'; }
+    else if(GNEW){ c='new'; t='새 버전 · 화면 '+GNEW+'개'; }
+    else { c='ok'; t='GitHub · 최신'; }
+  }
+  b.className='gbtn '+c; b.querySelector('span').textContent=t;
+}
+
+/* ── 새 버전 확인 (1분마다 · 탭으로 돌아올 때) ── */
+async function gTick(){
+  if(!GITM || GBUSY || document.hidden) return;
+  try{
+    const head=await gHead(); if(head===GSEEN) return; GSEEN=head;
+    await gLocks(); if(STARTED) drawList(); arDraw(); gHist();
+    if(GDIR){ await gStatus(); const n=gGetRows(GST).length; gChip(); if(n) vtoast('새 버전이 올라왔습니다 — 받을 파일 '+n+'개'); return; }
+    const tree=await gTree(head), pre=gPre(); let n=0;
+    for(const p of new Set([...Object.keys(tree), ...Object.keys(GSHOWN)])) if(p.startsWith(pre) && /\.js$/i.test(p) && tree[p]!==GSHOWN[p]) n++;
+    const was=GNEW; GNEW=n; gChip(); if(n && n!==was) vtoast('새 버전이 올라왔습니다 — 화면 '+n+'개. 상단 버튼을 누르면 반영됩니다');
+  }catch(e){}
+}
+
+/* ── 영역 = 코드 + 백 단위 (D100 = D100~D199 · AP200 = AP200~AP299). 작업 중 · 버전 · 함께 수정 모두 영역 단위 ──
+   · 작업 중: _작업중.json {"D100": {who, name, at}} — 영역 창 「작업 시작」으로 표시하고, 올리기(「작업 끝내기」 체크) 때 같은 커밋으로 푼다.
+     남이 작업 중인 영역의 파일은 올리기에서 빠진다.
+   · 버전 · 수정이력: 커밋 메시지 첫 줄 앞 태그 [D100 v0.3] (여러 영역이면 [D100 v0.3][D200 v0.2]).
+     다른 영역 화면을 함께 고쳤으면 본문에 「함께 수정: E310 · J110」 한 줄 — 그 영역 이력에 「↳ D100 v0.3에서 함께 수정」으로 보이고,
+     그 영역이 다음 버전을 올릴 때까지 화면 리스트에 「함께 수정 n」이 남는다. 뷰어 올리기가 자동으로 쓴다(git으로 올릴 때도 같은 형식). */
+const areaOfFile = p => { const n=String(p).split('/').pop().replace(/\.js$/i,''); return /^[A-Z]{1,2}\d{3}$/.test(n) ? blk(n) : ''; };
+const scrOf = p => String(p).split('/').pop().replace(/\.js$/i,'');
+const lockOf = a => { for(const k in GLOCKS){ if(k!=='__sha' && blk(k)===a) return GLOCKS[k]; } return null; };   // 예전 화면 단위 표시(D110)도 영역으로 본다
+const meId = () => GH.me && GH.me.login;
+const lkName = l => l ? (l.name||l.who) : '';
+const blkName = a => ((typeof LEDGER!=='undefined' && LEDGER && (LEDGER.blocks||[]).find(x=>x.id===a))||{}).name||'';
+async function gLocks(){ try{ const r=await gh(R('/contents/'+enc(LOCKF)+'?ref='+encodeURIComponent(GH.cfg.branch))); GLOCKS=JSON.parse(TD.decode(b64dec(r.content))||'{}'); GLOCKS.__sha=r.sha; }catch(e){ GLOCKS={}; } return GLOCKS; }
+async function gLock(a, off){   // off = 올리지 않고 표시만 풀기
+  if(!GH.tok || !GH.me) return vtoast('토큰을 넣어야 작업 중 표시를 할 수 있습니다');
+  const me=meId();
+  for(let t=0;t<3;t++){
+    await gLocks(); const sha=GLOCKS.__sha, m={...GLOCKS}, cur=lockOf(a); delete m.__sha;
+    if(off && !cur){ drawList(); arDraw(); return; }
+    if(!off && cur && cur.who===me) return vtoast(a+' 영역은 이미 내 작업입니다');
+    if(!off && cur && !confirm(`${a} 영역은 ${lkName(cur)}님이 작업 중입니다. 표시를 내가 가져올까요?`)) return;
+    for(const k of Object.keys(m)) if(blk(k)===a) delete m[k];
+    if(!off) m[a]={who:me, name:GH.me.name||me, at:new Date().toISOString()};
+    try{ const r=await gh(R('/contents/'+enc(LOCKF)),{method:'PUT', body:{message:(off?'작업 끝 ':'작업 시작 ')+a, content:b64enc(TE.encode(JSON.stringify(m,null,1)+'\n')), branch:GH.cfg.branch, ...(sha?{sha}:{})}});
+      GLOCKS={...m, __sha:r.content.sha}; drawList(); arDraw(); if(off) return vtoast(a+' 영역 작업 중 표시를 풀었습니다');
+      const sy=await areaSync([a]); return vtoast(a+' 영역을 작업 중으로 표시했습니다'+(sy?' · '+sy:'')); }
+    catch(e){ if(e.status!==409 && e.status!==422) return alert(e.message); }
+  }
+  alert('작업 중 표시를 저장하지 못했습니다. 잠시 뒤 다시 하십시오');
+}
+
+/* ── 영역 버전 · 수정이력 — 최근 커밋 메시지(최대 300개)에서 계산 ── */
+let GHIST=null, GHB='';
+const TAGRE=/\[([A-Z]{1,2}\d00) (v\d+(?:\.\d+)*)\]/g;
+function hParse(c){
+  const msg=c.commit.message||'', first=msg.split('\n')[0], tags={}; let m; TAGRE.lastIndex=0;
+  while((m=TAGRE.exec(first))) tags[m[1]]=m[2];
+  const al=(msg.match(/함께 수정\s*:\s*(.+)/)||[])[1], also=al?al.split(/[\s,·]+/).filter(x=>/^[A-Z]{1,2}\d{3}$/.test(x)):[];
+  return {sha:c.sha, date:c.commit.author.date, who:(c.author&&c.author.login)||c.commit.author.name, title:first.replace(/^(\s*\[[^\]]*\])+\s*/,''), tags, also};
+}
+async function gHist(){
+  if(!GITM) return;
+  try{ const head=await gHead(); if(head===GHB && GHIST) return;
+    const out=[]; for(let pg=1;pg<=3;pg++){ const r=await gh(R('/commits?sha='+encodeURIComponent(GH.cfg.branch)+'&per_page=100&page='+pg)); out.push(...r); if(r.length<100) break; }
+    GHIST=out.map(hParse).filter(h=>Object.keys(h.tags).length||h.also.length); GHB=head; }
+  catch(e){ return; }
+  if(STARTED) drawList(); arDraw();
+}
+const vNum = v => String(v||'').replace(/^v/,'').split('.').map(Number);
+const vCmp = (a,b) => { const x=vNum(a), y=vNum(b); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; };
+const nextV = v => { if(!v) return 'v0.1'; const n=vNum(v); return 'v'+(n[0]||0)+'.'+((n[1]||0)+1); };
+function arInfo(a){   // ver = 지금 버전 · fx = 지금 버전 뒤로 다른 영역에서 함께 바뀐 횟수 · log = 이력(최신이 위)
+  const log=[]; let ver='', fx=0, own=false;
+  for(const h of (GHIST||[])){
+    if(h.tags[a]){ log.push({...h, v:h.tags[a]}); if(!ver || vCmp(h.tags[a],ver)>0) ver=h.tags[a]; own=true; continue; }
+    const s=h.also.filter(x=>blk(x)===a); if(!s.length) continue;
+    log.push({...h, from:Object.entries(h.tags).map(([k,v])=>k+' '+v).join(' · ')||'다른 작업', scr:s}); if(!own) fx++;
+  }
+  return {ver, fx, log};
+}
+// 화면 리스트 영역 줄 오른쪽 칩: 작업 중 · 함께 수정 · 버전. 누르면 영역 창
+function arChip(a){
+  if(!GITM) return '';
+  const lk=lockOf(a), I=arInfo(a); let h='';
+  if(lk) h+= lk.who===meId() ? (WSM==='ws' ? '' : '<span class="me">내 작업</span>') : `<span class="ov">${gEsc(lkName(lk))}</span>`;
+  if(I.fx) h+=`<span class="fx" title="다른 영역 작업에서 함께 바뀐 화면이 있습니다">함께 수정 ${I.fx}</span>`;
+  if(I.ver) h+=`<span>${gEsc(I.ver)}</span>`;
+  return `<span class="ast ${h?'':'idle'}" onclick="event.stopPropagation();arPop(event,'${a}')" title="${a} 영역 — 작업 중 · 수정이력">${h||'영역'}</span>`;
+}
+/* 영역 창 — 작업 시작 · 풀기 · 수정이력 */
+let APA='';
+function arPop(e,a){ if(e && e.stopPropagation) e.stopPropagation(); arView(a); }
+function arClose(){ $('#apop').classList.remove('on'); APA=''; }
+function arDraw(){
+  if(AREAV) arPage();
+  const p=$('#apop'), a=APA; if(!a || !p.classList.contains('on')) return;
+  const ids=SCREENS.filter(x=>blk(x.id)===a).map(x=>x.id), lk=lockOf(a), me=meId(), I=arInfo(a);
+  let st;
+  if(lk && lk.who===me) st=`<span><span class="me">내 작업</span> · ${gWhen(lk.at)}부터</span><button class="sec" onclick="gLock('${a}',true)" title="올리지 않고 작업 중 표시만 풉니다">작업 중 풀기</button>`;
+  else if(lk) st=`<span><b>${gEsc(lkName(lk))}</b> 작업 중 · ${gWhen(lk.at)}부터</span>`;
+  else st=`<span>작업 중인 사람 없음</span>${GH.tok&&GH.me?`<button onclick="gLock('${a}')">작업 시작</button>`:''}`;
+  const log=I.log.map(h=> h.v
+    ? `<div class="lg"><div class="lh"><b>${gEsc(h.v)}</b><span>${gWhen(h.date)} · ${gEsc(h.who)}</span></div><p>${gEsc(h.title)}</p>${h.also.length?`<p class="al">함께 바뀐 화면: ${h.also.map(gEsc).join(' · ')}</p>`:''}</div>`
+    : `<div class="lg fx"><div class="lh"><b>↳ ${gEsc(h.from)}에서 함께 수정</b><span>${gWhen(h.date)} · ${gEsc(h.who)}</span></div><p>${h.scr.map(gEsc).join(' · ')} — ${gEsc(h.title)}</p></div>`).join('');
+  p.innerHTML=`<div class="ah"><span class="sid">${a}</span><b>${gEsc(blkName(a)||'영역')}</b><em>${gEsc(I.ver)}</em></div><div class="ai">${ids.join(' · ')||'화면 없음'}</div>
+    <div class="as">${st}</div><div class="at">수정이력</div>${log||`<p class="ae">${GHIST?'아직 없습니다. 올릴 때 버전이 붙습니다.':'불러오는 중…'}</p>`}`;
+}
+document.addEventListener('click', e=>{ if(APA && !e.target.closest('#apop')) arClose(); });
+
+/* ── 영역 개요 — 화면 리스트의 영역 줄을 누르면 가운데에. 작업 중 · 기능 설명 · 수정이력(버전별 과거본 보기)
+   기능 설명 = 화면 폴더의 _영역/E300.js  →  area('E300', { desc: ['설명 한 줄', ...] });  영역 담당자가 고친다(영역 파일이라 버전 · 이력에 같이 잡힘) */
+let AREAS={}, AREAV='', PAST=null;
+function area(id, o){ AREAS[String(id).toUpperCase()]=o||{}; }
+function arView(a){ AREAV=a;   // 영역 개요를 열면서 그 영역 화면을 펼치고, 이미 펼쳐져 있으면 접는다
+  { const row=[...document.querySelectorAll('#nlist .arow')].find(r=>{ const x=r.querySelector('.sid'); return x&&x.textContent===a; }), c=row&&row.querySelector('.car'), open=!!(c&&!c.classList.contains('off')); loGet('b:'+a); LO['b:'+a]=!open; LO['w:'+a]=!open; if(KEY) ls.set('lopen',LO); }
+  const st=$('.nstage'); st.classList.add('av'); st.classList.remove('pastcur'); drawList(); arPage(); window.scrollTo({top:0}); }
+function arLeave(){ if(!AREAV) return; AREAV=''; $('.nstage').classList.remove('av'); }
+function arPage(){
+  const el=$('#narea'), a=AREAV; if(!el || !a) return;
+  const lk=lockOf(a), me=meId(), I=GITM?arInfo(a):{ver:'', log:[]}, desc=[].concat((AREAS[a]||{}).desc||[]);
+  let st='';
+  if(GITM){
+    if(lk && lk.who===me) st=`<span><span class="me">내 작업</span> · ${gWhen(lk.at)}부터</span><button class="sec" onclick="gLock('${a}',true)" title="올리지 않고 작업 중 표시만 풉니다">작업 중 풀기</button>`;
+    else if(lk) st=`<span><b>${gEsc(lkName(lk))}</b> 작업 중 · ${gWhen(lk.at)}부터</span>`;
+    else st=`<span>작업 중인 사람 없음</span>${GH.tok&&GH.me?`<button onclick="gLock('${a}')">작업 시작</button>`:''}`;
+  }
+  const log=I.log.map((h,i)=>{ const on=PAST && PAST.a===a && PAST.sha===h.sha, lab=h.v||('↳ '+h.from);
+    return `<div class="lg ${h.v?'':'fx'} ${on?'on':''}"><span class="lv">${gEsc(h.v||'함께 수정')}</span><span class="lt">${h.v?'':gEsc(h.from)+'에서 · '+h.scr.map(gEsc).join(' · ')+' — '}${gEsc(h.title)}${h.v&&h.also.length?`<small>함께 바뀐 화면: ${h.also.map(gEsc).join(' · ')}</small>`:''}</span><span class="lw">${gWhen(h.date)} · ${gEsc(h.who)}</span>${on?'<span class="now">보는 중</span>':i===0&&!PAST?'<span class="now">최신</span>':`<button onclick="pastOpen('${a}','${h.sha}','${gEsc(lab)}','${gWhen(h.date)}')">이 버전 보기</button>`}</div>`; }).join('');
+  const m=arMain(a), pv=m?`<div class="avpv"><div class="pvc ${PAST&&PAST.a===a?'past':''}"></div></div>`:'';   // 대표 화면 미리보기 — 보기만(누르지 않음)
+  el.innerHTML=`<div class="${pv?'avg':''}">${pv}<div class="avbox"><div class="avh"><span class="sid">${a}</span><b>${gEsc(blkName(a)||'영역')}</b><em>${gEsc(I.ver)}</em></div>
+    ${m?`<div class="avm"><span class="sid">${m.id}</span>${gEsc(m.name||'')}<small>${m.id===a?'대표 화면':'첫 화면'}</small><button onclick="go('${m.id}')">화면 열기 ›</button></div>`:''}
+    ${st?`<div class="avs">${st}</div>`:''}
+    <div class="avt">기능 설명</div>${desc.length?`<ul class="avd">${desc.map(x=>`<li>${x}</li>`).join('')}</ul>`:`<p class="ave">아직 없습니다. 화면 폴더의 <code>_영역/${a}.js</code>에 적습니다 — <code>area('${a}', { desc: ['…'] });</code></p>`}
+    ${GITM?`<div class="avt">수정이력</div>${log?`<div class="avl">${PAST&&PAST.a===a?`<div class="lg"><span class="lv">최신</span><span class="lt">지금 올라가 있는 내용</span><button onclick="pastExit()">최신으로 돌아가기</button></div>`:''}${log}</div>`:`<p class="ave">${GHIST?'아직 없습니다. 올릴 때 버전이 붙습니다.':'불러오는 중…'}</p>`}`:''}</div></div>`;
+  if(m){ $('#narea .pvc').appendChild(prevEl(m)); arFit(); setTimeout(arFit, 60); }   // 스크롤바가 생기며 폭이 바뀌면 다시 맞춤
+}
+// 개요 미리보기 화면 = X00(대표 화면), 없으면 그 영역 첫 화면(패널 제외)
+function arMain(a){ const l=SCREENS.filter(x=>blk(x.id)===a && !x.parent).sort((x,y)=>x.id.localeCompare(y.id)); return l.find(x=>x.id===a)||l[0]||null; }
+function prevEl(b){   // 공통 상태 · 영역 케이스는 모두 기본값으로 그린다
+  const G0={}; for(const g of gDefs(b)) G0[g.k]=g.opts[0];
+  const d=document.createElement('div'); d.className='pt'; d.style.width=(b.width||CFG.width||1344)+'px';
+  try{ d.innerHTML=typeof b.html==='function'?b.html(G0):(b.html||'');
+    for(const zn of (b.zones||[])){ const el=d.querySelector('[data-z="'+zn.z+'"]'); if(!el) continue; const c=zCases(zn)[0]; if(c && c[1]) el.outerHTML=c[1](el.outerHTML, G0); }
+    if(b.after){ try{ b.after(d, G0); }catch(e){} }
+    d.innerHTML=d.innerHTML.replace(/#npt\b/g, '.pvc .pt');   // 화면 파일 스타일이 #npt(화면 자리) 기준이라 미리보기 칸 기준으로 바꿔 끼움
+  }catch(e){ d.innerHTML='<div style="padding:40px;color:#C9281F">미리보기를 그리지 못했습니다: '+gEsc(e.message)+'</div>'; }
+  return d;
+}
+function arFit(){ const c=document.querySelector('#narea .pvc'), p=c&&c.firstElementChild; if(!p) return; const W=parseFloat(p.style.width)||1344, z=Math.min(1, c.clientWidth/W); p.style.transform='scale('+z+')'; c.style.height=Math.ceil(p.offsetHeight*z)+'px'; }   // 화면 전체 높이 그대로(줄이지 않음)
+addEventListener('resize', ()=>{ if(AREAV) arFit(); });
+function arBar(){ $('#bbar').innerHTML=`<span class="dt"><i></i><i></i><i></i></span><span class="url"><span class="sid">${AREAV}</span>${gEsc(blkName(AREAV)||'')}<small>영역 개요</small></span>${pastBadge()}`; }
+// 설계 모드 오른쪽 맨 위: 이 화면이 속한 영역 요약 → 누르면 개요
+function areaSum(s){ if(!s) return ''; const a=blk(s.id), d=[].concat((AREAS[a]||{}).desc||[])[0]||'', v=GITM?arInfo(a).ver:'';
+  return `<div class="asum" onclick="arView('${a}')"><b>${a} 영역 ${gEsc(blkName(a)||'')}${v?' · '+gEsc(v):''}</b>${d?'<p>'+d+'</p>':''}<span>영역 개요 ›</span></div>`; }
+/* 과거본 — 수정이력의 버전을 고르면 그 커밋 때의 이 영역 화면 파일로 바꿔 보여 준다(다른 영역은 지금 그대로). 내 PC 파일은 건드리지 않는다.
+   보는 동안 그 영역 화면에 빨간 테두리 + 브라우저 헤더에 「과거본」 표시. 다시 읽기 · 받기 · 「최신으로」를 누르면 끝난다 */
+const isDesc = n => /(^|\/)_영역\//.test(n);
+async function pastOpen(a, sha, label, when){
+  if(!GITM) return;
+  try{
+    vtoast(a+' '+label+' 불러오는 중…');
+    const tree=await gTree(sha), pre=gPre();
+    const ps=Object.keys(tree).filter(p=>p.startsWith(pre) && /\.js$/i.test(p) && areaOfFile(p)===a);   // 화면 + 기능 설명(_영역) 모두 그 버전으로
+    const us=await pool(ps, 6, p=>gBlob(tree[p]));
+    if(!PAST) PAST={keep:LOADED};
+    LOADED=[...PAST.keep.filter(x=>areaOfFile(x.name)!==a), ...ps.map((p,i)=>({name:p.slice(pre.length), code:TD.decode(us[i]), past:true}))];
+    Object.assign(PAST, {a, sha, label, when});
+    document.body.classList.add('past'); rebuild();
+    const f=SCREENS.find(x=>blk(x.id)===a && !x.parent);
+    if(f) go(f.id); else { drawList(); arPage(); vtoast('이 버전에는 '+a+' 영역 화면이 없습니다'); }
+  }catch(e){ alert('과거본을 불러오지 못했습니다: '+e.message); }
+}
+function pastExit(){ if(!PAST) return; LOADED=PAST.keep; PAST=null; document.body.classList.remove('past'); $('.nstage').classList.remove('pastcur'); rebuild(); if(AREAV){ drawList(); arPage(); } }
+const pastBadge = () => PAST ? `<span class="pbar" title="${PAST.when} 커밋 ${PAST.sha.slice(0,7)}">과거본 · ${PAST.a} ${gEsc(PAST.label)}<button onclick="pastExit()">최신으로</button></span>` : '';
+
+/* ── 작업장 — 처음엔 전체 조회. 「수정」 → 고칠 영역 고르기 → 고른 영역을 한 번에 작업 중으로 표시 → 화면 리스트에 그 영역만 ──
+   작업장 = 내가 작업 중인 영역(_작업중.json). 그래서 남에게 보이는 「작업 중」과 내 작업장이 늘 같다. 올리기(작업 끝내기) 하면 작업장에서 빠진다. */
+let WSM = localStorage.getItem('spec:wsmode') || 'all';   // all = 전체 조회 · ws = 작업장
+const codeIdx = c => { const L=(typeof LEDGER!=='undefined' && LEDGER)||null, i=L?(L.areas||[]).findIndex(x=>x.code===c):-1; return i<0?999:i; };
+const areaSort = (x,y) => codeIdx(acode(x))-codeIdx(acode(y)) || x.localeCompare(y);
+const myAreas = () => [...new Set(Object.keys(GLOCKS).filter(k=>k!=='__sha' && GLOCKS[k].who===meId()).map(blk))].sort(areaSort);
+// 조회 영역 — 작업 중 표시 없이 참고로만 작업장에 둔다. 이 PC에만 저장(저장소별)
+const WV_KEY = () => 'spec:wsview:'+gKey();
+const viewAreas = () => { let l=[]; try{ l=JSON.parse(localStorage.getItem(WV_KEY())||'[]'); }catch(e){} const mine=myAreas(); return [...new Set(l)].filter(a=>!mine.includes(a)).sort(areaSort); };
+const setView = l => localStorage.setItem(WV_KEY(), JSON.stringify([...new Set(l)]));
+const wsAll = () => [...myAreas(), ...viewAreas()];
+function wsMode(m){
+  WSM=m; localStorage.setItem('spec:wsmode', m);
+  if(m==='ws'){ const all=wsAll(); if(CUR && !all.includes(blk(CUR))){ const f=SCREENS.find(x=>all.includes(blk(x.id))); if(f){ go(f.id); return; } } }
+  drawList();
+}
+function wsBar(){
+  const el=$('#lmode'); if(!el) return; if(!GITM){ el.innerHTML=''; return; }
+  const n=wsAll().length, ws=WSM==='ws';
+  el.innerHTML=`<span class="seg"><button class="${ws?'':'on'}" onclick="wsMode('all')">전체</button><button class="${ws?'on':''}" onclick="wsMode('ws')">작업장${n?`<small>${n}</small>`:''}</button></span>`
+    + (ws ? `<button class="wbtn sec" onclick="wsOpen()" title="작업장에 영역 더하기 · 빼기">+ 추가</button>` : `<button class="wbtn" onclick="wsOpen()" title="고칠 영역 · 참고할 영역을 골라 작업장으로">수정 · 조회</button>`);
+}
+// 영역 여러 개를 커밋 하나로 작업 중 표시 · 풀기. 남이 작업 중인 영역은 건너뛴다
+async function gLockSet(add, rm){
+  if(!GH.tok || !GH.me){ vtoast('토큰을 넣어야 작업 중 표시를 할 수 있습니다'); return null; }
+  const me=meId();
+  for(let t=0;t<3;t++){
+    await gLocks(); const sha=GLOCKS.__sha, m={...GLOCKS}; delete m.__sha;
+    const taken=add.filter(a=>{ const l=lockOf(a); return l && l.who!==me; }), ad=add.filter(a=>!taken.includes(a) && !(lockOf(a)||{}).who), rr=rm.filter(a=>{ const l=lockOf(a); return l && l.who===me; });
+    if(!ad.length && !rr.length) return {ad, rr, taken};
+    for(const k of Object.keys(m)) if(rr.includes(blk(k))) delete m[k];
+    for(const a of ad) m[a]={who:me, name:GH.me.name||me, at:new Date().toISOString()};
+    const msg=[ad.length?'작업 시작 '+ad.join(' · '):'', rr.length?'작업 끝 '+rr.join(' · '):''].filter(Boolean).join(' / ');
+    try{ const r=await gh(R('/contents/'+enc(LOCKF)),{method:'PUT', body:{message:msg, content:b64enc(TE.encode(JSON.stringify(m,null,1)+'\n')), branch:GH.cfg.branch, ...(sha?{sha}:{})}});
+      GLOCKS={...m, __sha:r.content.sha}; return {ad, rr, taken}; }
+    catch(e){ if(e.status!==409 && e.status!==422){ alert(e.message); return null; } }
+  }
+  alert('작업 중 표시를 저장하지 못했습니다. 잠시 뒤 다시 하십시오'); return null;
+}
+/* 영역 고르기 창 — 코드별로 영역 목록. 체크 = 작업장에 넣기(작업 시작) · 체크 풀기 = 빼기(올리지 않고 작업 중 표시만 풂) */
+let WSEL=null, WVIEW=null, WALL=false;   // 고르기 창: WSEL = 수정 · WVIEW = 조회
+function wsAreas(){   // [{id, name, code, cname, n(화면 수), gan}]
+  const out=[], seen=new Set(), L=(typeof LEDGER!=='undefined' && LEDGER) || null;
+  const cn=c=>((L&&(L.areas||[]).find(x=>x.code===c))||{}).name||'';
+  for(const b of (L?L.blocks||[]:[])){ seen.add(b.id); out.push({id:b.id, name:b.name||'', code:acode(b.id), cname:cn(acode(b.id)), n:SCREENS.filter(x=>blk(x.id)===b.id).length, gan:b.fix==='가안'}); }
+  for(const s of SCREENS){ const a=blk(s.id); if(seen.has(a)) continue; seen.add(a); const m=SCREENS.find(x=>x.id===a);
+    out.push({id:a, name:(m&&m.name)||'', code:acode(a), cname:cn(acode(a)), n:SCREENS.filter(x=>blk(x.id)===a).length, gan:false, orphan:!!L}); }
+  return out.sort((x,y)=>areaSort(x.id,y.id));
+}
+function wsOpen(){ if(!GITM) return; WSEL=new Set(myAreas()); WVIEW=new Set(viewAreas()); WALL=false; $('#wmod').classList.add('on'); wsDraw(); setTimeout(()=>{ const q=$('#wq'); if(q) q.focus(); },50); }
+function wsClose(){ $('#wmod').classList.remove('on'); }
+function wsSet(a,k){   // 한 영역은 수정 · 조회 중 하나. 같은 버튼을 다시 누르면 뺌
+  const A=k==='edit'?WSEL:WVIEW, B=k==='edit'?WVIEW:WSEL;
+  if(A.has(a)) A.delete(a); else { A.add(a); B.delete(a); }
+  wsDraw();
+}
+function wsDraw(){
+  const me=meId(), mine=new Set(myAreas()), q=(($('#wq')||{}).value||'').trim().toLowerCase();
+  const list=wsAreas().filter(a=> (WALL || a.n || mine.has(a.id) || WSEL.has(a.id) || WVIEW.has(a.id)) && (!q || [a.id,a.name,a.code,a.cname].join(' ').toLowerCase().includes(q)));
+  let h='', lastC=null;
+  for(const a of list){
+    if(a.code!==lastC){ lastC=a.code; h+=`<tr class="gh"><td colspan="5"><span class="ac">${hq(a.code)}</span> ${hq(a.cname||'')}</td></tr>`; }
+    const l=lockOf(a.id), other=l && l.who!==me, ed=WSEL.has(a.id), vw=WVIEW.has(a.id), noEdit=other || (a.gan && !mine.has(a.id));
+    let st='';
+    if(mine.has(a.id)) st = ed ? '<span class="me">내 작업</span>' : `<span class="rm">작업 중 풀기${vw?' → 조회':''}</span>`;
+    else if(ed) st='<span class="ad">작업 시작</span>';
+    else if(other) st=`<span class="ov">${gEsc(lkName(l))} 작업 중</span>`;
+    else if(a.gan) st='가안 — 수정 불가';
+    if(vw && !mine.has(a.id)) st=(other?st+' · ':'')+'<span class="vw">조회</span>';
+    h+=`<tr class="${ed||vw?'':'off'}"><td class="c"><span class="seg"><button class="${ed?'on':''}" ${noEdit?'disabled':''} onclick="wsSet('${a.id}','edit')" title="${other?gEsc(lkName(l))+'님이 작업 중':a.gan?'가안 영역은 Ray 확정 뒤 수정':'작업 중으로 표시하고 고침'}">수정</button><button class="${vw?'on':''}" ${a.n?'':'disabled'} onclick="wsSet('${a.id}','view')" title="작업 중 표시 없이 참고로 봄">조회</button></span></td><td style="width:84px"><span class="sid">${a.id}</span></td><td>${hq(a.name)}${a.orphan?' <span class="gan">대장에 없음</span>':''}</td><td class="n">${a.n?'화면 '+a.n:'화면 없음'}</td><td class="s">${st}</td></tr>`;
+  }
+  const add=[...WSEL].filter(a=>!mine.has(a)), rm=[...mine].filter(a=>!WSEL.has(a)), needTok=(add.length||rm.length) && !(GH.tok&&GH.me);
+  const sum=[WSEL.size?'수정 '+WSEL.size:'', WVIEW.size?'조회 '+WVIEW.size:''].filter(Boolean).join(' · ')||'고른 영역 없음';
+  const wq=$('#wq'), qv=wq?wq.value:'';
+  $('#wbox').innerHTML=`<h3>작업장 영역<button onclick="wsClose()" title="닫기">✕</button></h3>
+    <div class="grow"><input class="gmsg" id="wq" placeholder="영역 · 이름 · 코드 검색" oninput="wsDraw()" spellcheck="false" value="${gEsc(qv)}"><label class="pchk" style="margin:0"><input type="checkbox" ${WALL?'checked':''} onchange="WALL=this.checked;wsDraw()">화면 없는 영역도</label></div>
+    <table class="gt wt">${h||'<tr><td class="gstat">찾는 영역이 없습니다.</td></tr>'}</table>
+    <p class="gnote"><b>수정</b> = 다른 사람에게 작업 중으로 보이고, 올리기에서 「작업 끝내기」를 하면 빠집니다. <b>조회</b> = 참고용, 이 PC의 내 작업장에만 담깁니다.</p>
+    <div class="grow" style="justify-content:flex-end"><span class="gnote" style="margin:0 auto 0 0">${sum}${add.length?' · 새로 작업 시작 '+add.join(' · '):''}${rm.length?' · 작업 중 풀기 '+rm.join(' · '):''}</span><button class="gb" onclick="wsClose()">닫기</button><button class="gb pri" onclick="wsGo()" ${needTok?'disabled':''}>작업장에 담기</button></div>
+    ${needTok?'<p class="gnote">수정(작업 중 표시)하려면 GitHub 연동에서 토큰을 넣으십시오. 조회만은 토큰 없이 됩니다.</p>':''}`;
+  const nq=$('#wq'); if(wq && document.activeElement!==nq){ nq.focus(); nq.setSelectionRange(qv.length,qv.length); }
+}
+/* 영역 최신 확인 — 작업장에 새로 넣는 영역(수정 · 조회)만. 내 PC 작업 폴더가 있을 때
+   GitHub이 더 새것(내 PC는 안 고침) = 바로 받음 · 내 PC에 올리지 않은 수정 = 그대로 두고 알림 · 둘 다 고침 = 알림(GitHub 연동 창에서 고름) */
+async function areaSync(areas){
+  if(!GDIR || !areas.length) return '';
+  try{
+    if(!(await gPerm())) return '내 PC 작업 폴더 권한이 없어 최신 확인을 못 했습니다';
+    const st=await gStatus(), pre=gPre(), inA=p=>p.startsWith(pre) && areas.includes(areaOfFile(p));
+    const get=st.rows.filter(x=>inA(x.p) && (x.k==='get'||x.k==='del-remote'));
+    const mine=st.rows.filter(x=>inA(x.p) && (x.k==='put'||x.k==='new'||x.k==='del-mine'));
+    const cf=st.rows.filter(x=>inA(x.p) && x.k==='cf');
+    const base=st.base;
+    for(const x of get){ if(x.r){ await gWrite(x.p, await gBlob(x.r)); base[x.p]=x.r; } else { await gRemove(x.p); delete base[x.p]; } }
+    await gSetBase(base);
+    if(get.length){ await gLoad(); await gStatus(); }
+    gChip();
+    if(cf.length) alert(areas.join(' · ')+' 영역에 나와 다른 사람이 둘 다 고친 파일이 있습니다.\nGitHub 연동 창에서 「받은 것으로」 · 「내 것으로」를 고르십시오.\n\n'+cf.map(x=>scrOf(x.p)).join(', '));
+    return [get.length?'최신 '+get.length+'개 받음':'최신 상태', mine.length?'올리지 않은 내 수정 '+mine.length+'개':'', cf.length?'둘 다 고친 파일 '+cf.length+'개':''].filter(Boolean).join(' · ');
+  }catch(e){ return '최신 확인 실패: '+e.message; }
+}
+async function wsGo(){
+  const mine=myAreas(), add=[...WSEL].filter(a=>!mine.includes(a)), rm=mine.filter(a=>!WSEL.has(a));
+  if(rm.length && !confirm(rm.join(' · ')+' 영역의 작업 중 표시를 풀까요? (올리지 않은 수정은 내 PC에 그대로 남습니다)')) return;
+  let r={ad:[],rr:[],taken:[]};
+  if(add.length || rm.length){ r=await gLockSet(add, rm); if(!r) return; }
+  const oldView=viewAreas(); setView([...WVIEW, ...r.taken]);   // 방금 남이 잡은 영역은 조회로
+  wsClose();
+  const sy=await areaSync([...r.ad, ...viewAreas().filter(a=>!oldView.includes(a))]);   // 새로 넣은 영역만 최신 확인
+  wsMode('ws'); arDraw();
+  const t=[sy,r.ad.length?r.ad.join(' · ')+' 작업 시작':'', r.rr.length?r.rr.join(' · ')+' 작업 중 풀기':'', r.taken.length?r.taken.join(' · ')+'는 방금 다른 사람이 작업 중으로 바꿔 조회로 넣었습니다':''].filter(Boolean).join(' · ');
+  if(t) vtoast(t);
+}
+
+/* ── 화면 위 브라우저 헤더 오른쪽: 작업 중 · 마지막 수정 ── */
+const GCI={};
+const gWhen = d => { const x=new Date(d); return (x.getMonth()+1)+'/'+x.getDate()+' '+String(x.getHours()).padStart(2,'0')+':'+String(x.getMinutes()).padStart(2,'0'); };
+async function gInfo(){
+  const s=scr(CUR); if(!s) return; const id=s.id, p=gPre()+s.file, k=p+'@'+GHEAD;
+  const draw=()=>{ const el=$('#ginfo'); if(!el || CUR!==id) return;
+    const a=blk(id), lk=lockOf(a), me=meId(), I=arInfo(a), c=GCI[k], row=GST&&GST.rows.find(x=>x.p===p);
+    // 헤더 오른쪽 = 영역 칩 하나(영역 · 버전 · 작업 중 → 누르면 영역 개요) + 올리지 않은 수정(있을 때만).
+    // 이 화면 파일의 마지막 수정(누가 · 언제 · 메시지)은 칩에 마우스를 올렸을 때만
+    const last = c ? '\n\n이 화면 마지막 수정: '+(c.author?c.author.login:c.commit.author.name)+' · '+gWhen(c.commit.author.date)+'\n'+c.commit.message.split('\n')[0] : c===0 ? '\n\n이 화면은 아직 올리지 않았습니다' : '';
+    const tip = a+' 영역'+(I.ver?' '+I.ver:'')+(lk?' · '+lkName(lk)+' 작업 중':'')+' — 누르면 영역 개요'+last;
+    let h=`<button class="achip ${lk?(lk.who===me?'me':'ov'):''}" onclick="arPop(event,'${a}')" title="${gEsc(tip)}"><b>${a}</b>${I.ver?' '+gEsc(I.ver):''}${lk?' · '+(lk.who===me?'내 작업':gEsc(lkName(lk))+' 작업 중'):''} ›</button>`;
+    if(row && (row.k==='put'||row.k==='new'||row.k==='cf')) h+='<span class="mod" title="이 화면 파일을 고쳤는데 아직 올리지 않았습니다"><i></i>올리지 않은 수정</span>';
+    el.innerHTML=h; };
+  draw();
+  if(!(k in GCI) && GHEAD){ GCI[k]=undefined;
+    try{ const r=await gh(R('/commits?sha='+encodeURIComponent(GH.cfg.branch)+'&per_page=1&path='+encodeURIComponent(p))); GCI[k]=r[0]||0; }catch(e){ GCI[k]=0; }
+    draw(); }
+}
+
+/* ── 연동 창 ── */
+function gOpen(){ $('#gmod').classList.add('on'); gDraw(); if(GITM && GDIR) gCheck(); }
+function gClose(){ $('#gmod').classList.remove('on'); }
+function gDraw(msg){
+  const st=GST, me=GH.me;
+  const rows = GDIR && st ? st.rows : [];
+  const nG = st ? gGetRows(st).length : 0, nP = st ? gPutRows(st).length : 0;
+  $('#gbox').innerHTML = `<h3>GitHub 연동<button onclick="gClose()" title="닫기">✕</button></h3>
+  <div class="gsec"><h4>저장소 연결<small>${GITM?(me?'연결됨 · '+gEsc(me.login)+(me.name?' ('+gEsc(me.name)+')':''):'연결됨 · 토큰 없음(읽기만)'):'연결 안 됨'}</small></h4>
+    <div class="gf"><span>저장소</span><input id="g_repo" value="${gEsc(GH.cfg.repo)}" placeholder="조직/저장소 (예: BIZ-PM/BIZ-spec)">
+      <span>브랜치</span><input id="g_branch" value="${gEsc(GH.cfg.branch)}">
+      <span>화면 폴더</span><input id="g_root" value="${gEsc(GH.cfg.root)}" placeholder="저장소 안 화면 파일 폴더 (맨 위면 비움)">
+      <span>토큰</span><input id="g_tok" type="password" value="${gEsc(GH.tok)}" placeholder="github_pat_…" autocomplete="off"></div>
+    <div class="grow"><button class="gb pri" onclick="gConnect()">${GITM?'다시 연결':'연결'}</button>${GITM?'<button class="gb" onclick="gDisconnect()">연결 끊기</button>':''}</div>
+    <p class="gnote">이 PC에만 저장됩니다. 권한: 이 저장소 <b>Contents 읽기 · 쓰기</b></p></div>
+  ${GITM?`<div class="gsec"><h4>내 PC 작업 폴더<small>${GDIR?gEsc(GDIR.name):'없음 — GitHub 최신본을 보기만 합니다'}</small></h4>
+    <div class="grow"><button class="gb ${GDIR?'':'pri'}" onclick="gPickDir()">${GDIR?'폴더 바꾸기':'폴더 연결'}</button>${GDIR?'<button class="gb" onclick="gDropDir()">폴더 빼기(보기만)</button>':''}</div>
+    <p class="gnote">처음에는 빈 폴더를 고르십시오.</p></div>`:''}
+  ${GITM && GDIR?`<div class="gsec"><h4>변경 내역<small>${st?'GitHub 기준 '+(st.head?st.head.slice(0,7):'빈 저장소'):''}</small></h4>
+    ${rows.length?`<table class="gt">${rows.map(x=>`<tr><td class="k ${GK[x.k][1]}">${GK[x.k][0]}</td><td class="p">${gEsc(x.p)}</td><td>${x.k==='cf'?`<select onchange="GCF[this.dataset.p]=this.value;gDraw()" data-p="${gEsc(x.p)}"><option value="">그대로 두기</option><option value="theirs" ${GCF[x.p]==='theirs'?'selected':''}>받은 것으로</option><option value="mine" ${GCF[x.p]==='mine'?'selected':''}>내 것으로 올리기</option></select>`:''}</td></tr>`).join('')}</table>`
+      :`<p class="gstat">${st?'내 PC 폴더와 GitHub이 같습니다.':'확인 중…'}</p>`}
+    ${rows.some(x=>x.k==='cf')?'<p class="gnote">고르지 않은 파일은 받기 · 올리기에서 빠집니다.</p>':''}
+    <div class="grow"><button class="gb" onclick="gCheck()">상태 확인</button><button class="gb pri" onclick="gDoPull()" ${nG?'':'disabled'}>최신 받기${nG?' ('+nG+')':''}</button></div>
+    ${gPushBox(st)}
+    ${GH.tok?'':'<p class="gnote">올리려면 토큰이 필요합니다.</p>'}</div>`:''}
+  ${GITM && !GDIR && GNEW?`<div class="gsec"><h4>새 버전<small>화면 ${GNEW}개 바뀜</small></h4><div class="grow"><button class="gb pri" onclick="gShowNew()">최신으로 보기</button></div></div>`:''}
+  ${msg||GERR?`<div class="gsec"><p class="gstat">${msg?msg:'<span class="e">'+gEsc(GERR)+'</span>'}</p></div>`:''}`;
+}
+async function gConnect(){
+  GH.cfg={repo:$('#g_repo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$/,'').replace(/\/+$/,''), branch:$('#g_branch').value.trim()||'main', root:$('#g_root').value.trim()};
+  GH.tok=$('#g_tok').value.trim();
+  if(!/^[\w.-]+\/[\w.-]+$/.test(GH.cfg.repo)) return gDraw('<span class="e">저장소는 「조직/저장소」 형식으로 넣으십시오.</span>');
+  localStorage.setItem('gh:cfg', JSON.stringify(GH.cfg)); GH.tok?localStorage.setItem('gh:tok',GH.tok):localStorage.removeItem('gh:tok');
+  gDraw('연결 중…');
+  try{ GH.me = GH.tok ? await gh('/user') : null; await gHead(); }
+  catch(e){ GERR=e.message; return gDraw(); }
+  GERR=''; localStorage.setItem('gh:on','1');
+  if(!GITM){ await gStart(true); } else { GDIR=(await gGet('dir:'+gKey()))||null; Object.keys(GCI).forEach(k=>delete GCI[k]); await gReread(); }
+  gDraw(GDIR?'':'연결했습니다. 받기 · 올리기를 하려면 내 PC 작업 폴더를 연결하십시오.'); if(GDIR) gCheck();
+}
+function gDisconnect(){ if(!confirm('GitHub 연결을 끊을까요? (토큰은 지우지 않습니다)')) return;
+  localStorage.removeItem('gh:on'); GITM=false; GDIR=null; GST=null; GNEW=0; GERR=''; clearInterval(GPOLL); document.body.classList.remove('git');
+  LOADED=LOADED.filter(f=>f.mem); gChip(); gClose(); rebuild(); }
+async function gPickDir(){
+  if(!window.showDirectoryPicker) return alert('이 브라우저에서는 폴더를 연결할 수 없습니다. 크롬 · 엣지를 쓰십시오.');
+  let d; try{ d=await showDirectoryPicker({id:'spec-git', mode:'readwrite'}); }catch(e){ return; }
+  const first=!(await gGet('dir:'+gKey())); let has=false; for await (const x of d.keys()){ if(!GSKIP(x)){ has=true; break; } }
+  if(has && first && !confirm(`「${d.name}」 폴더에 이미 파일이 있습니다. GitHub과 다른 파일은 「둘 다 고침」으로 표시됩니다. 이 폴더를 쓸까요?\n(처음이면 빈 폴더를 권합니다)`)) return;
+  GDIR=d; await gPut('dir:'+gKey(), d); await gReread(); gDraw(); gCheck();
+}
+async function gDropDir(){ if(!confirm('작업 폴더 연결을 뺄까요? (폴더 안 파일은 그대로 둡니다)')) return; GDIR=null; GST=null; await gDel('dir:'+gKey()); await gReread(); gDraw(); }
+async function gCheck(){ if(!GDIR) return; if(!(await gPerm())){ try{ await GDIR.requestPermission({mode:'readwrite'}); }catch(e){} if(!(await gPerm())) return gDraw('<span class="e">폴더 사용 권한을 허용해야 합니다.</span>'); }
+  try{ GERR=''; await gStatus(); }catch(e){ GERR=e.message; } gChip(); gDraw(); }
+async function gDoPull(){
+  gDraw('받는 중…');
+  try{ const n=await gPull(); await gLoad(); await gStatus(); gChip(); gDraw(n?'파일 '+n+'개를 받았습니다.':'받을 파일이 없습니다.'); }
+  catch(e){ GERR=e.message; gChip(); gDraw(); }
+}
+/* 올리기 = 작업 완료. 올릴 파일을 영역별로 나눈다
+   · 버전 올릴 영역(primary) = 내가 작업 중인 영역. 작업 중 표시가 하나도 없으면 바뀐 영역 전부
+   · 함께 수정(also) = 그 밖의 영역(작업 중인 사람 없음) — 버전은 그대로, 메시지 「함께 수정:」에 화면ID
+   · 막힘(blocked) = 남이 작업 중인 영역 — 올리지 않고 내 PC에 그대로 둔다 */
+function gPlan(st){
+  const me=meId(), pre=gPre(), rows=st?gPutRows(st):[], by={};
+  for(const x of rows){ const a=x.p.startsWith(pre)?areaOfFile(x.p):''; (by[a]=by[a]||[]).push(x); }
+  const areas=Object.keys(by).filter(Boolean).sort();
+  const blocked=areas.filter(a=>{ const l=lockOf(a); return l && l.who!==me; });
+  const mine=areas.filter(a=>{ const l=lockOf(a); return l && l.who===me; });
+  const primary=mine.length ? mine : areas.filter(a=>!blocked.includes(a));
+  const also=areas.filter(a=>!primary.includes(a) && !blocked.includes(a));
+  const skip=new Set(blocked.flatMap(a=>by[a].map(x=>x.p)));
+  return {by, primary, also, blocked, other:by['']||[], skip, mine, n:rows.length-skip.size};
+}
+function gPushBox(st){
+  if(!st) return '';
+  const P=gPlan(st), ids=a=>P.by[a].map(x=>scrOf(x.p)).join(' · ');
+  if(!P.n && !P.blocked.length) return '';
+  let h='';
+  for(const a of P.primary) h+=`<div class="pr"><span class="sid">${a}</span><b>${gEsc(blkName(a)||'영역')}</b><em>${arInfo(a).ver?gEsc(arInfo(a).ver)+' → ':''}${nextV(arInfo(a).ver)}</em>${P.mine.includes(a)?'<span class="me">내 작업</span>':''}<small>${ids(a)}</small></div>`;
+  for(const a of P.also) h+=`<div class="pr fx">함께 바뀐 화면 <small>${ids(a)}</small> — ${a} 영역 · 버전 그대로</div>`;
+  for(const a of P.blocked) h+=`<div class="pr no">올리지 않음 <small>${ids(a)}</small> — ${gEsc(lkName(lockOf(a)))}님이 ${a} 영역 작업 중</div>`;
+  if(P.other.length) h+=`<div class="pr">기타 파일 <small>${P.other.map(x=>gEsc(x.p)).join(' · ')}</small></div>`;
+  return `<div class="pa">${h}</div>
+    <div class="grow"><input class="gmsg" id="g_msg" placeholder="바꾼 내용 — 예: 신청자 정보 문구 수정"><button class="gb pri" onclick="gDoPush()" ${P.n&&GH.tok?'':'disabled'}>올리기${P.n?' ('+P.n+')':''}</button></div>
+    ${P.mine.length?`<label class="pchk"><input type="checkbox" id="g_rel" checked>올리면서 작업 끝내기 (${P.mine.join(' · ')} 작업 중 표시 풀기)</label>`:''}`;
+}
+async function gDoPush(){
+  const t=($('#g_msg').value||'').trim(); if(!t){ $('#g_msg').focus(); return vtoast('바꾼 내용을 적으십시오'); }
+  const rel=!!($('#g_rel') && $('#g_rel').checked);
+  const cf=GST?GST.rows.filter(x=>x.k==='cf'&&GCF[x.p]==='mine'):[];
+  if(cf.length && !confirm('「내 것으로 올리기」를 고른 파일 '+cf.length+'개는 다른 사람이 고친 내용을 덮어씁니다. 올릴까요?')) return;
+  gDraw('올리는 중…');
+  try{
+    await gLocks(); GHB=''; await gHist(); const st=await gStatus(), P=gPlan(st);   // 최신 작업 중 · 버전 기준으로 다시 나눔
+    const tags=P.primary.map(a=>`[${a} ${nextV(arInfo(a).ver)}]`).join('');
+    const also=P.also.flatMap(a=>P.by[a].map(x=>scrOf(x.p)));
+    const msg=(tags?tags+' ':'')+t+(also.length?'\n\n함께 수정: '+also.join(' · '):'');
+    const n=await gPush(msg, {skip:P.skip, release:rel?P.mine:[]});
+    await gStatus(); await gLocks(); GHB=''; gHist(); Object.keys(GCI).forEach(k=>delete GCI[k]); gChip();
+    gDraw(n?'파일 '+n+'개를 올렸습니다'+(tags?' · '+tags:'')+(rel&&P.mine.length?' · 작업 중 표시를 풀었습니다':'')+(P.blocked.length?' · 남이 작업 중인 '+P.blocked.join(' · ')+' 영역 파일은 올리지 않았습니다':'')+'.':'올릴 파일이 없습니다.');
+    if(STARTED) drawList();
+  }
+  catch(e){ GERR=e.message; try{ await gStatus(); }catch(x){} gChip(); gDraw(); }
+}
+async function gShowNew(){ GNEW=0; Object.keys(GCI).forEach(k=>delete GCI[k]); await gReread(); gDraw(); }
+
+/* ── 시작 ── */
+async function gStart(fromConnect){
+  GITM=true; document.body.classList.add('git'); gChip();
+  if(GH.tok && !GH.me) gh('/user').then(u=>{ GH.me=u; if(STARTED) drawList(); }).catch(()=>{});
+  try{ GDIR=(await Promise.race([gGet('dir:'+gKey()), new Promise(r=>setTimeout(()=>r(null),1500))]))||null; }catch(e){ GDIR=null; }
+  clearInterval(GPOLL); GPOLL=setInterval(gTick, 60000);
+  if(!GVIS){ document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) gTick(); }); GVIS=true; }
+  if(GDIR && !(await gPerm())) return gConnectBox();   // 폴더 권한은 버튼을 눌러야 다시 받을 수 있다
+  await gReread();
+}
+async function gReopen(){ try{ await GDIR.requestPermission({mode:'readwrite'}); }catch(e){} if(await gPerm()) gReread(); }
+function gConnectBox(msg){
+  STARTED=false;
+  const needPerm = GDIR && msg===undefined;
+  $('#nscreen').innerHTML=`<div class="connect"><div class="box"><h2>${needPerm?'작업 폴더 다시 열기':GERR?'GitHub 연결 오류':'화면이 없습니다'}</h2>
+    <p>${needPerm?`내 PC 작업 폴더 <b>${gEsc(GDIR.name)}</b>를 다시 엽니다. 버튼을 누르고 「허용」을 고르십시오.`:GERR?gEsc(GERR):`저장소 <b>${gEsc(GH.cfg.repo)}</b>의 「${gEsc(GH.cfg.root||'맨 위')}」 폴더에 화면ID 파일이 없습니다.`}</p>
+    <div class="row">${needPerm?'<button class="pri" onclick="gReopen()">작업 폴더 열기</button>':''}<button class="${needPerm?'sec':'pri'}" onclick="gOpen()">GitHub 연동</button></div></div></div>`;
+}
+</script>
 
 <script>
 /* ═════════════════════════════════════════════════════════════════════
@@ -239,6 +1024,15 @@ function addScreen(o){ if(PROBING){ LIVE_PRE[__cur]=o; if(typeof o==='function')
 const FD = '_폴더.js';
 let FOLDERS = [], LIVE_FD = [];
 function folders(list){ list=(list||[]).map(String); if(PROBING) LIVE_FD=list; else FOLDERS=list; }
+/* 화면ID 관리대장 — 화면 폴더 맨 위 _화면대장.js
+   ledger({ areas:[{code:'D', name:'도입 진단'}], blocks:[{id:'D100', name:'신청자 정보', owner:'Ray', work:'A06_001', status:'기획중'}] })
+   알파벳(영역) · 백 단위(블록)는 관리자만 정한다. 블록 안 10 · 1 단위(D110 · D111 …)는 담당 기획자가 쓴다.
+   대장이 있으면 화면 리스트를 영역 → 백 단위로 묶는다. 대장에 없는 백 단위 화면은 「대장에 없음」으로 따로 보인다. */
+const LG_FILE='_화면대장.js';
+let LEDGER=null, LIVE_LG=null;
+function ledger(o){ if(PROBING) LIVE_LG=o; else LEDGER=o||null; }
+const acode = id => (String(id).match(/^[A-Z]+/)||[''])[0];          // AP110 → AP · M110 → M
+const blk = id => { const m=String(id).match(/^([A-Z]+)(\d)/); return m ? m[1]+m[2]+'00' : String(id); };   // AP110 → AP100
 const fdOf = code => { let l=[]; try{ new Function('folders','addScreen','config', code)(x=>{ l=(x||[]).map(String); }, ()=>{}, ()=>{}); }catch(e){} return l; };
 // 경로 붙은 파일 목록(루트 'M100.js' · 하위 '1. 회원가입/A100.js')에서 루트 + _폴더.js 에 적은 폴더 것만 남긴다
 function pickFolders(files){ const f=files.find(x=>x.name===FD), l=f?fdOf(f.code):[]; return files.filter(x=>{ const k=x.name.lastIndexOf('/'); return k<0 || l.includes(x.name.slice(0,k)); }); }
@@ -253,12 +1047,13 @@ if(CLOUD) document.body.classList.add('cloud');
 if(CLOUD && self!==top) document.body.classList.add('sbx');
 const saveMem = () => CLOUD ? idb('readwrite', s=>s.put(LOADED.map(f=>({name:f.name, code:f.code})),'mem')).catch(()=>{}) : null;
 function rebuild(){
-  SCREENS=[]; ERRS=[]; CFG={}; FOLDERS=[];
+  SCREENS=[]; ERRS=[]; CFG={}; FOLDERS=[]; LEDGER=null; if(typeof AREAS!=='undefined') AREAS={};
   const ord=[...LOADED].sort((a,b)=>(a.name[0]==='_'?0:1)-(b.name[0]==='_'?0:1) || a.name.localeCompare(b.name));
   for(const f of ord){ __cur=f.name; const s=document.createElement('script'); s.textContent=f.code+'\n'; document.body.appendChild(s); s.remove(); }
   __cur='';
   const gi=g=>{ if(!g) return -1; const i=FOLDERS.indexOf(g); return i<0?FOLDERS.length:i; };
   SCREENS.sort((a,b)=>gi(a.group)-gi(b.group) || a.id.localeCompare(b.id));
+  if(LEDGER){ const ai=c=>{ const i=(LEDGER.areas||[]).findIndex(x=>x.code===c); return i<0?999:i; }; SCREENS.sort((a,b)=>ai(acode(a.id))-ai(acode(b.id)) || a.id.localeCompare(b.id)); }
   for(const s of SCREENS) if(s.parent && !SCREENS.some(x=>x.id===s.parent)) ERRS.push(`${s.file}: 상위 화면 ${s.parent} 파일이 없습니다`);
   SCREENS = SCREENS.filter(s=>!s.parent || SCREENS.some(x=>x.id===s.parent));
   updFold();
@@ -267,7 +1062,7 @@ function rebuild(){
 }
 function loadFiles(files){ LOADED=files.filter(f=>/\.js$/i.test(f.name)); rebuild(); }
 function addFiles(files){ for(const f of files.filter(f=>/\.js$/i.test(f.name))){ if(LIVE && LOADED.some(x=>x.name===f.name && x.stub)) continue; LOADED=LOADED.filter(x=>x.name!==f.name); LOADED.push(LIVE?{name:f.name, code:f.code, extra:true}:f); } rebuild(); saveMem(); if(LIVE){ saveLive(); liveFold(); } }
-function updFold(){ const n=LOADED.length; $('#fold').innerHTML = (DIRH?`폴더 <b>${DIRH.name}</b> · `:'') + (n?`파일 ${n}개 · 화면 ${SCREENS.length}개`:''); }
+function updFold(){ if(GITM) return gFold(); const n=LOADED.length; $('#fold').innerHTML = (DIRH?`폴더 <b>${DIRH.name}</b> · `:'') + (n?`파일 ${n}개 · 화면 ${SCREENS.length}개`:''); }
 const idb = (mode, fn) => new Promise((res, rej) => { const o=indexedDB.open('b00-spec-viewer',1); o.onupgradeneeded=()=>o.result.createObjectStore('h'); o.onerror=()=>rej(o.error);
   o.onsuccess=()=>{ const tx=o.result.transaction('h',mode), r=fn(tx.objectStore('h')); tx.oncomplete=()=>res(r&&r.result); tx.onerror=()=>rej(tx.error); }; });
 const saveH = () => idb('readwrite', s=>{ s.put(DIRH,'dir'); return s.put(FILEH,'files'); }).catch(()=>{});
@@ -285,6 +1080,7 @@ async function readAll(){
 }
 async function granted(){ for(const h of [DIRH, ...FILEH].filter(Boolean)){ try{ if(await h.queryPermission({mode:'read'})!=='granted') return false; }catch(e){ return false; } } return true; }
 async function reread(){
+  if(GITM) return gReread();
   if(LIVE) return location.reload();
   if(CLOUD) return rebuild();
   if(!DIRH && !FILEH.length) return rebuild();
@@ -346,9 +1142,10 @@ addEventListener('drop', async e => {
 function showConnect(again, msg){
   STARTED=false;
   $('#nlist').innerHTML='<div class="sh"><b>화면 리스트</b></div>'+(ERRS.length?`<div class="errs">${ERRS.join('<br>')}</div>`:''); $('#nside').innerHTML='';
-  $('#nscreen').style.height=''; 
+  $('#nscreen').style.height='';
+  if(GITM) return gConnectBox(msg);
   $('#nscreen').innerHTML=`<div class="connect"><div class="box"><h2>설계를 열어 주세요</h2><p>${msg||(CLOUD?'화면ID <b>파일</b>(M100.js …)을 올리면 바로 열립니다.':'설계 <b>폴더</b>를 연결하거나, 화면ID <b>파일</b>(M100.js …)을 넣으면 바로 열립니다.')}</p>
-    <div class="row"><button class="pri loc" onclick="pickDir()">폴더 연결</button><button class="pri" onclick="pickFiles()">파일 넣기</button>${again?'<button class="sec" onclick="reconnect()">지난번 설계 다시 열기</button>':''}</div>
+    <div class="row"><button class="pri" onclick="gOpen()">GitHub 연결</button><button class="pri loc" onclick="pickDir()">폴더 연결</button><button class="pri" onclick="pickFiles()">파일 넣기</button>${again?'<button class="sec" onclick="reconnect()">지난번 설계 다시 열기</button>':''}</div>
     <div class="drop">${CLOUD?'또는 JS 파일을 화면 아무 곳에 끌어다 놓기 (여러 개 한 번에 가능)':'또는 폴더나 JS 파일을 화면 아무 곳에 끌어다 놓기'}</div>
     ${CLOUD?'<p class="hint">올린 파일은 이 브라우저에만 기억됩니다(다른 사람에게는 안 보임). 고친 파일은 같은 이름으로 다시 올리면 바뀝니다.<br>패널 파일(M110 등)은 상위 화면 파일(M100.js)을 같이 올려야 보입니다.</p>':`<p class="hint">크롬 · 엣지 기준. 연결한 폴더 · 넣은 파일은 기억합니다.<br>폴더 연결: 폴더에 새 화면 파일을 넣고 「다시 읽기」 · 파일 넣기: 받은 파일을 끌어다 놓기<br>패널 파일(M110 등)은 상위 화면 파일(M100.js)이 같이 있어야 보입니다.</p>`}</div></div>`;
 }
@@ -374,7 +1171,7 @@ async function liveExport(ids){
   const was={DIRH, FILEH, LOADED}; DIRH=d; FILEH=[];
   try{
     const files=await readAll();
-    if(!files.some(x=>/^([^/]+\/)?[A-Z]\d{3}\.js$/.test(x.name))){ DIRH=was.DIRH; FILEH=was.FILEH; return alert('「'+d.name+'」 폴더에 화면ID 파일이 없습니다. 「'+HERE+'」 폴더를 고르십시오.'); }
+    if(!files.some(x=>/^([^/]+\/)?[A-Z]{1,2}\d{3}\.js$/.test(x.name))){ DIRH=was.DIRH; FILEH=was.FILEH; return alert('「'+d.name+'」 폴더에 화면ID 파일이 없습니다. 「'+HERE+'」 폴더를 고르십시오.'); }
     idb('readwrite', st=>st.put(d, LIVE_DIR_KEY)).catch(()=>{});
     LOADED=[...files, ...LOADED.filter(f=>f.extra && !files.some(x=>x.name===f.name))]; LIVE=false; rebuild(); exportOne(ids);
   }catch(e){ alert('내보내기 실패: '+e.message); }
@@ -387,6 +1184,7 @@ function pickFiles4(list, ids){
   return list.filter(f=>{ const sc=SCREENS.find(x=>x.file===f.name); return !sc || keep.has(sc.id); });
 }
 function xName(ids){
+  if(ids && XL()!==SCREENS){ const w=XL().map(x=>x.id); if(ids.length===w.length && ids.every(i=>w.includes(i))) return docName()+'_작업장'; }
   if(!ids || ids.length===SCREENS.length) return docName();
   const gs=[...new Set(SCREENS.map(x=>x.group))].filter(g=>g && SCREENS.filter(x=>x.group===g).every(x=>ids.includes(x.id)));
   const whole=gs.length && ids.every(id=>gs.includes((scr(id)||{}).group));
@@ -404,24 +1202,26 @@ function exportOne(ids){
 }
 /* 선택 창 — 「한 파일로 내보내기 ▾」를 누르면 폴더 · 화면 체크 목록. 처음엔 전부 선택 */
 let XSEL=null;
-function togX(e){ e.stopPropagation(); const p=$('#xpop'); if(p.classList.contains('on')) return p.classList.remove('on'); if(!SCREENS.length) return; XSEL=new Set(SCREENS.map(x=>x.id)); drawX(); p.classList.add('on'); }
+// 내보낼 화면 목록 — 작업장 모드면 작업장(수정 + 조회 영역) 화면만, 아니면 전체
+const XL = () => (GITM && typeof WSM!=='undefined' && WSM==='ws') ? SCREENS.filter(x=>wsAll().includes(blk(x.id))) : SCREENS;
+function togX(e){ e.stopPropagation(); const p=$('#xpop'); if(p.classList.contains('on')) return p.classList.remove('on'); if(!XL().length) return vtoast('작업장이 비어 있습니다'); XSEL=new Set(XL().map(x=>x.id)); drawX(); p.classList.add('on'); }
 function drawX(){
   let h='', last=null;
-  for(const x of SCREENS){
-    if(x.group!==last){ last=x.group; if(x.group){ const ids=SCREENS.filter(y=>y.group===x.group).map(y=>y.id), n=ids.filter(i=>XSEL.has(i)).length;
+  for(const x of XL()){
+    if(x.group!==last){ last=x.group; if(x.group){ const ids=XL().filter(y=>y.group===x.group).map(y=>y.id), n=ids.filter(i=>XSEL.has(i)).length;
       h+=`<label class="xg"><input type="checkbox" data-g="${hq(x.group)}" ${n===ids.length?'checked':''} ${n&&n<ids.length?'data-mix="1"':''}>${hq(x.group)}<small>${n} / ${ids.length}</small></label>`; } }
     h+=`<label class="xs" ${x.group?'':'style="padding-left:6px"'}><input type="checkbox" data-id="${x.id}" ${XSEL.has(x.id)?'checked':''}><span class="sid">${x.id}</span><span class="nm">${x.name||''}</span></label>`;
   }
   const n=XSEL.size;
-  $('#xpop').innerHTML=`<div class="xh"><span>내보낼 화면</span><button onclick="xAll()">${n===SCREENS.length?'모두 해제':'모두 선택'}</button></div><div class="xl">${h}</div>
-    <div class="xf"><button class="xgo" onclick="xGo()" ${n?'':'disabled'}>${n===SCREENS.length?'전체':n+'개 화면'} 한 파일로 내보내기</button></div>`;
+  $('#xpop').innerHTML=`<div class="xh"><span>내보낼 화면</span><button onclick="xAll()">${n===XL().length?'모두 해제':'모두 선택'}</button></div><div class="xl">${h}</div>
+    <div class="xf"><button class="xgo" onclick="xGo()" ${n?'':'disabled'}>${n===XL().length?(XL()===SCREENS?'전체':'작업장 전체'):n+'개 화면'} 한 파일로 내보내기</button></div>`;
   $('#xpop').querySelectorAll('input[data-mix]').forEach(i=>i.indeterminate=true);
 }
-function xAll(){ XSEL = XSEL.size===SCREENS.length ? new Set() : new Set(SCREENS.map(x=>x.id)); drawX(); }
-function xGo(){ const ids=SCREENS.map(x=>x.id).filter(i=>XSEL.has(i)); $('#xpop').classList.remove('on'); exportOne(ids.length===SCREENS.length?null:ids); }
+function xAll(){ XSEL = XSEL.size===XL().length ? new Set() : new Set(XL().map(x=>x.id)); drawX(); }
+function xGo(){ const ids=XL().map(x=>x.id).filter(i=>XSEL.has(i)); $('#xpop').classList.remove('on'); exportOne(ids.length===SCREENS.length?null:ids); }   // 전체일 때만 null(작업장 전체는 고른 화면만)
 $('#xpop').addEventListener('click', e=>e.stopPropagation());
 $('#xpop').addEventListener('change', e=>{
-  const t=e.target; if(t.dataset.g!==undefined){ for(const x of SCREENS.filter(y=>y.group===t.dataset.g)) t.checked?XSEL.add(x.id):XSEL.delete(x.id); }
+  const t=e.target; if(t.dataset.g!==undefined){ for(const x of XL().filter(y=>y.group===t.dataset.g)) t.checked?XSEL.add(x.id):XSEL.delete(x.id); }
   else if(t.dataset.id){ t.checked?XSEL.add(t.dataset.id):XSEL.delete(t.dataset.id); }
   const sc=$('#xpop .xl').scrollTop; drawX(); $('#xpop .xl').scrollTop=sc;
 });
@@ -557,20 +1357,95 @@ function togGrp(g){ GF[g]=!GF[g]; if(!GF[g]) delete GF[g]; if(KEY) ls.set('gfold
 $('#lq').addEventListener('input', ()=>drawList());
 $('#lq').addEventListener('keydown', e=>{ if(e.key==='Escape'){ e.target.value=''; drawList(); e.target.blur(); }
   if(e.key==='Enter'){ const b=$('#nlist .scr'); if(b) b.click(); } });
+// 영역 첫 화면(D100 · AP200) 줄 = 영역 줄 → 오른쪽에 영역 칩. 같은 영역 나머지 화면은 작업 중이면 작업자 이름 (초록 「나」 = 내 작업)
+function rowHtml(s, cls, car, n){ const a=blk(s.id), head=s.id===a && cls!=='kid', lk=GITM && lockOf(a), mine=lk && lk.who===meId();
+  return `<button class="scr ${s.id===CUR&&!AREAV?'on':''} ${cls||(s.parent?'sub':'')}" onclick="go('${s.id}')" title="${hq(s.id+' '+(s.name||'')+(lk?' · '+a+' 영역 작업 중: '+lkName(lk):''))}">${car||''}<span class="sid">${s.id}</span><span class="nm">${s.name||''}</span>${n?'<small class="cnt">'+n+'</small>':''}${head?arChip(a):lk&&!(WSM==='ws'&&mine)?`<small class="who ${mine?'me':''}">${mine?'나':hq(lkName(lk))}</small>`:''}</button>`; }
+function kidsTree(kids){
+  const ids=new Set(kids.map(x=>x.id)), dep={}, out=[...kids].sort((x,y)=>x.id.localeCompare(y.id));
+  for(const x of out){ const m=String(x.id).match(/^([A-Z]+\d)(\d)(\d)$/); if(!m){ dep[x.id]=1; continue; }
+    const X00=m[1]+'00', Xt0=m[1]+m[2]+'0';
+    dep[x.id] = m[2]==='0'&&m[3]==='0' ? 1 : m[3]==='0' ? (ids.has(X00)?2:1) : ids.has(Xt0) ? dep[Xt0]+1 : (ids.has(X00)?2:1); }
+  return out.map(x=>rowHtml(x, 'kid'+(dep[x.id]>1?' d'+dep[x.id]:''))).join('');
+}
+// 영역 줄 — 누르면 가운데에 영역 개요. ▾ = 접기 · 펼치기. 그 아래 화면 줄(X00 포함)
+function arRow(a, name, n, open, tog, cls){
+  return `<div class="scr blk arow ${AREAV===a?'on':''} ${cls||''}" onclick="arView('${a}')" title="${hq(a+' '+(name||''))} — 영역 개요"><i class="car ${open?'':'off'}" onclick="event.stopPropagation();${tog}">▾</i><span class="sid">${a}</span><span class="nm">${hq(name||'')}</span>${n?'<small class="cnt">'+n+'</small>':''}${arChip(a)}</div>`; }
+// 코드 묶음 제목 옆: 그 코드 안에서 작업 중인 사람 (접혀 있어도 보이게)
+const whoIn = code => { if(!GITM) return ''; const me=meId(), ks=Object.keys(GLOCKS).filter(k=>k!=='__sha' && acode(k)===code).sort(areaSort), nm=k=>GLOCKS[k].who===me?'나':lkName(GLOCKS[k]);
+  const ns=[...new Set(ks.map(nm))];   // 이 코드 안 영역들에서 작업 중인 사람(중복 없이). 마우스를 올리면 영역별로
+  return ns.length ? `<span class="who" title="작업 중 — ${hq(ks.map(k=>blk(k)+' '+nm(k)).join(' · '))}">${hq(ns.slice(0,2).join(' · '))}${ns.length>2?' 외 '+(ns.length-2):''}</span>` : ''; };
+// 작업장 — 내가 작업 중인 영역의 화면만 (영역마다 펼쳐서)
+// 작업장 — 수정(내가 작업 중인 영역) · 조회(참고) 두 구역, 영역마다 펼쳐서
+function drawWs(q, hit){
+  const mine=myAreas(), view=viewAreas();
+  if(!mine.length && !view.length) return `<div class="wempty">작업장이 비어 있습니다.<br>고칠 영역 · 참고할 영역을 고르면 여기에 그 영역 화면만 보입니다.<br><button onclick="wsOpen()">영역 고르기</button></div>`;
+  // 접기 · 펼치기: 구역(수정 · 조회)과 영역마다. 처음엔 펼침, 검색 중엔 모두 펼침. 상태는 전체 리스트 펼침과 따로 기억(w: · ws:)
+  const sec=(k, t, list)=>{ let h='';
+    for(const a of list){
+      const kids=SCREENS.filter(x=>blk(x.id)===a && hit(x));
+      if(q && !kids.length) continue;
+      const bo=q || loGet('w:'+a)!==false;
+      h+=arRow(a, blkName(a)||(SCREENS.find(x=>x.id===a)||{}).name||'', kids.length, bo, `togLo('w:${a}',true)`);
+      if(bo) h+=kidsTree(kids);
+    }
+    if(!h) return '';
+    const so=q || loGet('ws:'+k)!==false;
+    return `<button class="grp ${so?'':'off'}" onclick="togLo('ws:${k}',true)"><i>▾</i>${t}<small>${list.length}</small></button>`+(so?h:''); };
+  return (sec('edit', '수정', mine)+sec('view', '조회', view)) || '<div class="lempty">찾는 화면이 없습니다.</div>';
+}
+let LO=null;   // 영역 · 백 단위 펼침 (화면 리스트)
+const loGet = k => { if(!LO) LO=(KEY&&ls.get('lopen',null))||{}; return LO[k]; };
+function foldAll(lv){
+  if(!LO) loGet('');
+  if(GITM && WSM==='ws'){ for(const k of ['edit','view']) LO['ws:'+k]=lv>0; for(const a of wsAll()) LO['w:'+a]=lv>1; }
+  else if(LEDGER){ for(const a of (LEDGER.areas||[])) LO['a:'+a.code]=lv>0; for(const b of (LEDGER.blocks||[])) LO['b:'+b.id]=lv>1; }
+  else { for(const s of SCREENS) if(s.group){ if(lv>0) delete GF[s.group]; else GF[s.group]=true; } if(KEY) ls.set('gfold',GF); }
+  if(KEY) ls.set('lopen',LO); drawList();
+}
+function togLo(k, def){ const v=loGet(k); LO[k]=!(v===undefined?def:v); if(KEY) ls.set('lopen',LO); drawList(); }
+function drawTree(q, hit){
+  const areas=LEDGER.areas||[], blocks=[...(LEDGER.blocks||[])].sort((a,b)=>a.id.localeCompare(b.id)), bset=new Set(blocks.map(b=>b.id)), curB=CUR?blk(CUR):'';
+  if(q) return SCREENS.filter(hit).map(s=>rowHtml(s)).join('');
+  let h='', lastG=null;
+  for(const a of areas){
+    const scs=SCREENS.filter(x=>acode(x.id)===a.code && bset.has(blk(x.id)));
+    if(!scs.length) continue;   // 화면 파일이 없는 영역은 리스트에서 숨김 (화면대장에서 봄)
+    if((a.group||'')!==lastG){ lastG=a.group||''; if(lastG) h+=`<div class="gsep">${hq(lastG)}</div>`; }
+    const ad=acode(curB)===a.code, av=loGet('a:'+a.code), ao=av===undefined?ad:av;
+    h+=`<button class="grp ${ao?'':'off'}" onclick="togLo('a:${a.code}',${ad})" title="${hq(a.code+(a.mean?' ('+a.mean+')':'')+' '+(a.name||'')+(a.cnts?' · '+a.cnts:''))}"><i>▾</i><span class="ac">${hq(a.code)}</span>${hq(a.name||'')}${ganB(a)}${whoIn(a.code)}<small>${scs.length}</small></button>`;
+    if(!ao) continue;
+    for(const b of blocks.filter(b=>acode(b.id)===a.code)){
+      const kids=SCREENS.filter(x=>blk(x.id)===b.id); if(!kids.length) continue;
+      const bd=curB===b.id||AREAV===b.id, bv=loGet('b:'+b.id), bo=bv===undefined?bd:bv;
+      h+=arRow(b.id, b.name, kids.length, bo, `togLo('b:${b.id}',${bd})`, GAN(b)?'ga':'');
+      if(bo) h+=kidsTree(kids);
+    }
+  }
+  const orphan=SCREENS.filter(x=>!bset.has(blk(x.id)));
+  if(orphan.length){ h+=`<div class="grp warn" title="화면대장에 등록되지 않은 백 단위입니다"><i>!</i>대장에 없음<small>${orphan.length}</small></div>`; for(const x of orphan) h+=rowHtml(x, x.parent?'kid':''); }
+  return h;
+}
 function drawList(){
   let last='', rows='';
   const q=($('#lq').value||'').trim().toLowerCase(), hit=s=>!q || (s.id+' '+(s.name||'')).toLowerCase().includes(q);
-  for(const s of SCREENS.filter(hit)){
+  wsBar();
+  if(GITM && WSM==='ws') rows=drawWs(q, hit);
+  else if(LEDGER) rows=drawTree(q, hit);
+  else for(const s of SCREENS.filter(hit)){
     if(s.group && s.group!==last){ const n=SCREENS.filter(x=>x.group===s.group).length;
       rows+=`<button class="grp ${GF[s.group]?'off':''}" data-g="${hq(s.group)}" onclick="togGrp(this.dataset.g)"><i>▾</i>${hq(s.group)}<small>${n}</small></button>`; }
     last=s.group;
     if(s.group && GF[s.group] && s.id!==CUR && !q) continue;
-    rows+=`<button class="scr ${s.id===CUR?'on':''} ${s.parent?'sub':''}" onclick="go('${s.id}')" title="${hq(s.id+' '+(s.name||''))}"><span class="sid">${s.id}</span><span class="nm">${s.name||''}</span></button>`;
+    rows+=rowHtml(s);
   }
   $('#nlist').innerHTML = (rows || '<div class="lempty">찾는 화면이 없습니다.</div>') +
     (ERRS.length?`<div class="errs">${ERRS.join('<br>')}</div>`:'');
   const s=scr(CUR), b0=baseOf(s), url=s.url||b0.url||'';
-  $('#bbar').innerHTML = `<span class="dt"><i></i><i></i><i></i></span><button onclick="back()" title="뒤로 (Backspace)" ${PROTO_ON()&&HIST.length?'':'disabled'}>←</button><button onclick="reread()" title="다시 읽기 (F5)">↻</button><span class="url">${url?url:`<span class="sid">${s.id}</span>${s.name||''}<small>${s.sub||(s.parent?s.parent+' 위에 뜨는 패널':'')}</small>`}</span>`;
+  $('#bbar').innerHTML = `<span class="dt"><i></i><i></i><i></i></span><button onclick="back()" title="뒤로 (Backspace)" ${PROTO_ON()&&HIST.length?'':'disabled'}>←</button><button onclick="reread()" title="다시 읽기 (F5)">↻</button><span class="url">${url?url:`<span class="sid">${s.id}</span>${s.name||''}<small>${s.sub||(s.parent?s.parent+' 위에 뜨는 패널':'')}</small>`}</span>${GITM?'<span class="ginfo" id="ginfo"></span>':''}`;
+  if(GITM && !AREAV && !(PAST && blk(CUR)===PAST.a)) gInfo();   // 과거본 화면에서는 최신 정보(버전 · 마지막 수정)를 숨김
+  if(PAST && !AREAV){ $('#bbar').insertAdjacentHTML('beforeend', pastBadge()); }
+  $('.nstage').classList.toggle('pastcur', !!(PAST && !AREAV && blk(CUR)===PAST.a));
+  if(AREAV) arBar();
 }
 function globBlock(){
   const gd=gDefs(baseOf(scr(CUR))); if(!gd.length) return '';
@@ -613,7 +1488,7 @@ function drawDesc(){
   const s=scr(CUR), b=baseOf(s), st=gDefs(b).map(g=>G[g.k]);
   for(const z of (b.zones||[])){ const i=zIdx(b.id,z); if(i>0) st.push(z.name.replace(/ \(.*\)/,'')+' '+zCases(z)[i][0]); }
   if(s.parent) st.push(P());
-  return `<div class="sh"><b>DESCRIPTION</b></div><div class="dhead"><span class="sid">${s.id}</span><b>${s.name||''}</b><p>${st.join(' · ')}</p></div>
+  return `<div class="sh"><b>DESCRIPTION</b></div><div class="dhead"><span class="sid">${s.id}</span><b>${s.name||''}</b><p>${st.join(' · ')}</p></div>${typeof areaSum==='function'?areaSum(s):''}
     <div class="dsc">${dItems().map(it=>{ let d=[]; try{ d=typeof it.d==='function'?it.d(G):(it.d||[]); }catch(e){ d=['설명 오류: '+e.message]; }
       return `<div class="it" ${it.n?`onmouseenter="dHl(${it.n})" onmouseleave="dHl()"`:''}><h6>${it.n?`<i>${it.n}</i>`:'<i class="c">공통</i>'}${it.t}</h6><ul>${d.map(x=>`<li>${x}</li>`).join('')}</ul></div>`; }).join('')}${linkDesc()}</div>`;
 }
@@ -634,7 +1509,88 @@ function render(){
   drawCaseBar(); $('#nside').innerHTML = DES ? drawDesc() : '';
   markers(); markLinks(); save();
 }
-function go(id){ CUR=id; render(); }
+function go(id){ if(typeof arLeave==='function') arLeave(); CUR=id; render(); }
+/* ── 화면대장 조회 (읽기 전용 — 알파벳 · 백 단위 등록은 관리자가 _화면대장.js 에서) ── */
+/* ── 디자인 가이드 — 저장소의 가이드/디자인 가이드.html (작업 폴더가 있으면 내 PC 것, 없으면 GitHub 최신본) ── */
+const DG_FILE='가이드/디자인 가이드.html';
+let DG_HTML='';
+async function dgLoad(){
+  if(!GITM) throw new Error('GitHub에 연결하면 볼 수 있습니다');
+  if(GDIR){ const ps=DG_FILE.split('/'); let d=GDIR; for(const x of ps.slice(0,-1)) d=await d.getDirectoryHandle(x); return await (await (await d.getFileHandle(ps[ps.length-1])).getFile()).text(); }
+  if(!GTREE[DG_FILE]){ const h=await gHead(); GTREE=await gTree(h); }
+  if(!GTREE[DG_FILE]) throw new Error('저장소에 '+DG_FILE+' 이 없습니다');
+  return TD.decode(await gBlob(GTREE[DG_FILE]));
+}
+async function dgView(){
+  $('#dgmod').classList.add('on'); $('#dgsrc').textContent=DG_FILE+(GITM?(GDIR?' · 내 PC 작업 폴더':' · GitHub 최신본'):'');
+  try{ DG_HTML=await dgLoad(); dgShow(DG_HTML); }
+  catch(e){ DG_HTML=''; $('#dgfr').srcdoc='<p style="font:14px Pretendard,sans-serif;color:#555;padding:40px">'+String(e.message||e).replace(/</g,'&lt;')+'</p>'; }
+}
+// srcdoc 으로 넣으면 가이드 안 #목차 링크가 뷰어 주소로 열려 창 안에 뷰어가 또 뜬다 → 별도 주소(blob)로 열고, 바깥 링크는 새 탭으로
+let DG_URL='';
+function dgShow(html){
+  const fix='<script>document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href]");if(!a)return;var h=a.getAttribute("href")||"";if(h.charAt(0)==="#"){e.preventDefault();var t=document.getElementById(decodeURIComponent(h.slice(1)))||document.getElementsByName(decodeURIComponent(h.slice(1)))[0];if(t)t.scrollIntoView({behavior:"smooth"});}else{a.target="_blank";a.rel="noopener";}},true);<\/script>';
+  const doc=/<\/body>/i.test(html)?html.replace(/<\/body>/i,fix+'</body>'):html+fix;
+  if(DG_URL) URL.revokeObjectURL(DG_URL); DG_URL=URL.createObjectURL(new Blob([doc],{type:'text/html'})); $('#dgfr').removeAttribute('srcdoc'); $('#dgfr').src=DG_URL;
+}
+function dgClose(){ $('#dgmod').classList.remove('on'); }
+function dgWin(){ if(!DG_HTML) return; window.open(URL.createObjectURL(new Blob([DG_HTML],{type:'text/html'})),'_blank'); }
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('#dgmod').classList.contains('on')) dgClose(); });
+function lgView(){ $('#lmod').classList.add('on'); lgDraw(); setTimeout(()=>$('#lq2').focus(), 30); }
+function lgClose(){ $('#lmod').classList.remove('on'); }
+function lgGo(id){ if(!scr(id)) return vtoast(id+' 화면 파일이 아직 없습니다'); lgClose(); go(id); }
+let LGT='전체', LGX=new Set(), LGS=false, LGF='전체';   // + 번호 확정 필터
+const GAN = x => x && x.fix==='가안';
+const ganB = x => GAN(x) ? '<span class="gan">가안</span>' : '';   // 탭 · 펼친 영역 · 화면 있는 것만
+function lgTab(t){ LGT=t; lgDraw(); }
+function lgFix(t){ LGF=t; lgDraw(); }
+function lgTog(c){ LGX.has(c)?LGX.delete(c):LGX.add(c); lgDraw(); }
+/* 영역 최신 수정 — 그 영역 파일(화면 + _영역 설명)마다 마지막 커밋을 GitHub에서 받아 가장 최근 것. GCI(파일@버전) 캐시를 같이 씀 */
+let LGQ=new Set(), LGT0=0;
+function arLastTd(a){
+  if(!GITM || !GHEAD) return '<td></td><td></td>';
+  const ps=LOADED.filter(f=>!f.past && areaOfFile(f.name)===a).map(f=>gPre()+f.name); if(!ps.length) return '<td></td><td></td>';
+  let best=null, wait=false;
+  for(const p of ps){ const k=p+'@'+GHEAD; if(!(k in GCI)){ wait=true; LGQ.add(p); continue; } const c=GCI[k]; if(c && (!best || c.commit.author.date>best.commit.author.date)) best=c; }
+  if(LGQ.size){ clearTimeout(LGT0); LGT0=setTimeout(lgFetch, 0); }
+  if(!best) return wait ? '<td class="lm">…</td><td></td>' : '<td></td><td></td>';
+  return `<td title="${gEsc(best.commit.message.split('\n')[0])}">${gWhen(best.commit.author.date)}${wait?' …':''}</td><td>${gEsc(best.author?best.author.login:best.commit.author.name)}</td>`;
+}
+async function lgFetch(){
+  const ps=[...LGQ]; LGQ.clear(); const head=GHEAD;
+  await pool(ps, 4, async p=>{ const k=p+'@'+head; if(k in GCI) return; GCI[k]=undefined;
+    try{ const r=await gh(R('/commits?sha='+encodeURIComponent(GH.cfg.branch)+'&per_page=1&path='+encodeURIComponent(p))); GCI[k]=r[0]||0; }catch(e){ GCI[k]=0; } });
+  if($('#lmod').classList.contains('on')){ const sc=$('#lmod .gbox').scrollTop; lgDraw(); $('#lmod .gbox').scrollTop=sc; }
+}
+function lgDraw(){
+  const el=$('#lgbody'); if(!LEDGER){ el.innerHTML='<div class="gsec"><p class="gstat">화면 폴더에 _화면대장.js 가 없습니다.</p></div>'; return; }
+  const q=($('#lq2').value||'').trim().toLowerCase(), blocks=[...(LEDGER.blocks||[])].sort((a,b)=>a.id.localeCompare(b.id)), bset=new Set(blocks.map(b=>b.id));
+  const areas=LEDGER.areas||[], groups=[...new Set(areas.map(a=>a.group||'기타'))];
+  const tabs=['전체',...groups].map(t=>`<button class="${LGT===t?'on':''}" onclick="lgTab('${t}')">${t}<small>${t==='전체'?areas.length:areas.filter(a=>(a.group||'기타')===t).length}</small></button>`).join('');
+  let h=`<div class="ltab"><span class="seg">${tabs}</span><span class="lfr"><span class="seg">${['전체','확정','가안'].map(t=>`<button class="${LGF===t?'on':''}" onclick="lgFix('${t}')">${t}</button>`).join('')}</span><label><input type="checkbox" ${LGS?'checked':''} onchange="LGS=this.checked;lgDraw()"> 화면 있는 것만</label></span></div>`;
+  for(const g of groups){
+    if(LGT!=='전체' && LGT!==g) continue;
+    let rows='';
+    for(const a of areas.filter(a=>(a.group||'기타')===g)){
+      const bs=blocks.filter(b=>acode(b.id)===a.code), scs=SCREENS.filter(x=>acode(x.id)===a.code);
+      if(LGS && !scs.length) continue;
+      const fx = b => LGF==='전체' || (LGF==='가안') === GAN(b);
+      if(LGF!=='전체' && !fx(a) && !bs.some(fx)) continue;
+      const hitA=!q || [a.code,a.name,a.cnts,a.note].join(' ').toLowerCase().includes(q);
+      const hb=bs.filter(b=>{ const kids=scs.filter(x=>blk(x.id)===b.id); return !q || hitA || [b.id,b.name,b.owner,b.work,b.status,...kids.map(x=>x.id+' '+(x.name||''))].join(' ').toLowerCase().includes(q); });
+      if(q && !hitA && !hb.length) continue;
+      const open = LGX.has(a.code) || (q && !hitA);
+      rows+=`<tr class="ar ${open?'on':''} ${GAN(a)?'ga':''}" onclick="lgTog('${a.code}')"><td><i class="car ${open?'':'off'}">▾</i><span class="ac">${hq(a.code)}</span></td><td>${hq(a.name||'')}${a.mean?`<em class="mn">${hq(a.mean)}</em>`:''}${ganB(a)}</td><td>${hq(a.cnts||'')}</td><td class="nt" title="${hq(a.note||'')}">${hq(a.note||'')}</td></tr>`;   // 코드 줄 = 이름 · 컨텐츠ID · 설명 (개수는 펼치면 보이므로 뺌)
+      if(open) rows+=`<tr class="sub"><td colspan="4">${(q&&!hitA?hb:bs).length?`<table class="gt lt in"><tr class="th"><td>영역</td><td>이름</td><td>주담당</td><td>업무코드</td><td>상태</td><td>최신 수정일자</td><td>수정자</td></tr>${(q&&!hitA?hb:bs).filter(b=>LGF==='전체'||(LGF==='가안')===GAN(b)).map(b=>{ const kids=scs.filter(x=>blk(x.id)===b.id);
+        return `<tr class="${GAN(b)?'ga':''}" onclick="lgGo('${b.id}')"><td><span class="sid">${b.id}</span></td><td>${hq(b.name||'')}${ganB(b)}</td><td>${hq(b.owner||'')}</td><td>${hq(b.work||'')}</td><td>${hq(b.status||'')}</td>${arLastTd(b.id)}</tr>`; }).join('')}</table>`:'<p class="gstat">등록된 영역 없음 — 일을 시작할 때 Ray가 정합니다</p>'}</td></tr>`;
+    }
+    if(rows) h+=`<div class="gsec"><h4>${hq(g)}</h4><table class="gt la"><tr class="th"><td>코드</td><td>이름</td><td>컨텐츠ID</td><td>설명</td></tr>${rows}</table></div>`;
+  }
+  const orphan=SCREENS.filter(x=>!bset.has(blk(x.id))).filter(x=>!q || (x.id+' '+(x.name||'')).toLowerCase().includes(q));
+  if(orphan.length) h+=`<div class="gsec"><h4><span class="wtxt">대장에 없는 화면</span><small>${orphan.length}개</small></h4><table class="gt lt"><tr class="th"><td>화면ID</td><td>이름</td><td>파일</td></tr>${orphan.map(x=>`<tr onclick="lgGo('${x.id}')"><td><span class="sid">${x.id}</span></td><td>${hq(x.name||'')}</td><td>${hq(x.file||'')}</td></tr>`).join('')}</table></div>`;
+  el.innerHTML = h;
+}
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && $('#lmod').classList.contains('on')) lgClose(); });
 function setG(k,v){ const b=baseOf(scr(CUR)); (GS[b.id]=GS[b.id]||{})[k]=v; render(); }
 function setZ(z,i){ const b=baseOf(scr(CUR)), zn=b.zones.find(x=>x.z===z); ZS[b.id+'.'+z]=zCases(zn)[i][0]; render(); }
 function setP(i){ const s=scr(CUR); PS[s.id]=s.cases[i][0]; render(); }
@@ -682,22 +1638,27 @@ async function liveDone(){
   LIVE=true; document.body.classList.add('live'); DIRH=null; FILEH=[];
   let extra=[]; try{ extra=(await Promise.race([getH(LIVE_KEY), new Promise(r=>setTimeout(()=>r(null),1500))]))||[]; }catch(e){}
   const fd=LIVE_FD.length?[{name:FD, code:'folders('+JSON.stringify(LIVE_FD)+')', stub:true}]:[];
+  if(LIVE_LG){ const c='ledger('+JSON.stringify(LIVE_LG)+');'; fd.push({name:LG_FILE, code:c, stub:true, src:c}); }
   loadFiles([...fd, ...names.map(n=>({name:n, code:'addScreen(LIVE_PRE['+JSON.stringify(n)+'])', stub:true, src:LIVE_SRC[n]})), ...extra.filter(f=>!names.includes(f.name)).map(f=>({...f, extra:true}))]);
   liveFold();
 }
 if(!EMB && !CLOUD){
   PROBING=true; const t=Date.now();
   // 0차: _폴더.js(하위 폴더 목록) / 1차: 이 폴더 + 적은 하위 폴더마다 10 단위(A100 ~ Z990)
-  // 2차: 찾은 화면의 백 단위 안에서 1 단위(예: O220 이 있으면 O201 ~ O299) — 패널 O221 같은 번호도 읽는다
+  // 2차: 찾은 화면의 백 단위 + 화면대장 확정 영역 안에서 1 단위(예: O220 이 있으면 O201 ~ O299) — 패널 O221 · 대표 화면 없는 영역의 화면도 읽는다
   const src=nm=>nm.split('/').map(encodeURIComponent).join('/');
   const tag=nm=>'<script>__cur='+JSON.stringify(nm)+'<\/script><script src="'+src(nm)+'?t='+t+'"><\/script>';
-  window.liveProbe1=()=>{ let h=''; for(const p of ['', ...LIVE_FD.map(d=>d+'/')]) for(const L of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') for(let n=100;n<=990;n+=10) h+=tag(p+L+n+'.js'); document.write(h+'<script>liveProbe2()<\/script>'); };
-  window.liveProbe2=()=>{ let h2=''; const hs=new Set(Object.keys(LIVE_PRE).map(k=>{ const i=k.lastIndexOf('/')+1; return k.slice(0,i+2); })); for(const p of hs) for(let n=1;n<=99;n++) if(n%10) h2+=tag(p+String(n).padStart(2,'0')+'.js'); document.write(h2+'<script>liveDone()<\/script>'); };
-  document.write(tag(FD)+'<script>liveProbe1()<\/script>');
+  window.liveProbe1=()=>{ let h=''; for(const p of ['', ...LIVE_FD.map(d=>d+'/')]) for(const L of (LIVE_LG && LIVE_LG.areas ? LIVE_LG.areas.map(a=>a.code) : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''))) for(let n=100;n<=990;n+=10) h+=tag(p+L+n+'.js'); document.write(h+'<script>liveProbe2()<\/script>'); };
+  // 2차 대상 = 10 단위 화면이 있는 영역 + 화면대장의 확정 영역(대표 화면 X00 · X10 없이 1 단위 화면만 있어도 읽음). 가안 영역은 화면을 만들지 않아 뺌
+  window.liveProbe2=()=>{ let h2=''; const hs=new Set(Object.keys(LIVE_PRE).map(k=>{ const i=k.lastIndexOf('/')+1, m=k.slice(i).match(/^[A-Z]+\d/); return k.slice(0,i)+(m?m[0]:''); }));
+    for(const b of ((LIVE_LG && LIVE_LG.blocks)||[]).filter(b=>b.fix!=='가안')) for(const p of ['', ...LIVE_FD.map(d=>d+'/')]) hs.add(p+String(b.id).slice(0,-2));
+    for(const p of hs) for(let n=1;n<=99;n++) if(n%10) h2+=tag(p+String(n).padStart(2,'0')+'.js'); document.write(h2+'<script>liveDone()<\/script>'); };
+  document.write(tag(FD)+tag(LG_FILE)+'<script>liveProbe1()<\/script>');
 } else startNormal();
 async function startNormal(){
   const emb=[...document.querySelectorAll('script[type="text/plain"][data-file]')].map(s=>({name:s.dataset.file, code:s.textContent}));
   if(emb.length){ document.body.classList.add('emb'); loadFiles(emb); return; }
+  if(localStorage.getItem('gh:on')==='1') return gStart();
   showConnect(false);
   if(CLOUD){ try{ const m=await Promise.race([getH('mem'), new Promise(r=>setTimeout(()=>r(null),1500))]); if(m && m.length) loadFiles(m.map(f=>({...f, mem:true}))); }catch(e){} return; }
   try{ const t=new Promise(r=>setTimeout(()=>r(null),1500)); DIRH=(await Promise.race([getH('dir'),t]))||null; FILEH=(await Promise.race([getH('files'),t]))||[]; }catch(e){}
