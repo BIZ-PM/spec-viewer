@@ -287,6 +287,7 @@ body.git .ltools{display:none}
 .avs{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:13.5px;color:var(--txt)}
 .avs b{color:#f0b35a}.avs .me{color:#5EE0A0;font-weight:700}
 .avs button,.avl button{height:32px;padding:0 14px;border-radius:6px;background:var(--p500);color:#fff;font-weight:700;font-size:13px;flex:none}
+.avs button.take{background:none;border:1px solid var(--err);color:#ff8a85}.avs button.take:hover{background:var(--err);color:#fff}
 .avs button.sec,.avl button{background:none;border:1px solid var(--line);color:var(--sub)}.avl button:hover{color:var(--txt);border-color:var(--g500)}
 .avt{margin-top:22px;font-size:14px;font-weight:700;color:var(--txt)}
 .avd{margin-top:8px;display:grid;gap:6px}.avd li{list-style:none;font-size:13.5px;color:var(--sub);line-height:1.6;padding-left:12px;position:relative}
@@ -571,7 +572,9 @@ async function gTick(){
   if(!GITM || GBUSY || document.hidden) return;
   try{
     const head=await gHead(); if(head===GSEEN) return; GSEEN=head;
-    await gLocks(); if(STARTED) drawList(); arDraw(); gHist();
+    const before=GLOCKS.__sha?myAreas():null; await gLocks();
+    if(before){ const lost=before.filter(a=>{ const l=lockOf(a); return l && l.who!==meId(); }); if(lost.length) alert(lost.map(a=>`${a} 영역 작업을 ${lkName(lockOf(a))}님이 가져갔습니다.`).join('\n')+'\n\n그 영역의 올리지 않은 수정은 내 PC에 그대로 있고, 가져간 사람이 작업을 끝낸 뒤 올릴 수 있습니다.'); }
+    if(STARTED) drawList(); arDraw(); gHist();
     if(GDIR){ await gStatus(); const n=gGetRows(GST).length; gChip(); if(n) vtoast('새 버전이 올라왔습니다 — 받을 파일 '+n+'개'); return; }
     const tree=await gTree(head), pre=gPre(); let n=0;
     for(const p of new Set([...Object.keys(tree), ...Object.keys(GSHOWN)])) if(p.startsWith(pre) && /\.js$/i.test(p) && tree[p]!==GSHOWN[p]) n++;
@@ -590,6 +593,7 @@ const scrOf = p => String(p).split('/').pop().replace(/\.js$/i,'');
 const lockOf = a => { for(const k in GLOCKS){ if(k!=='__sha' && blk(k)===a) return GLOCKS[k]; } return null; };   // 예전 화면 단위 표시(D110)도 영역으로 본다
 const meId = () => GH.me && GH.me.login;
 const lkName = l => l ? (l.name||l.who) : '';
+const lkDays = l => { const d=Math.floor((Date.now()-new Date(l.at))/86400000); return d<1?'오늘 시작':d+'일째'; };
 const blkName = a => ((typeof LEDGER!=='undefined' && LEDGER && (LEDGER.blocks||[]).find(x=>x.id===a))||{}).name||'';
 async function gLocks(){ try{ const r=await gh(R('/contents/'+enc(LOCKF)+'?ref='+encodeURIComponent(GH.cfg.branch))); GLOCKS=JSON.parse(TD.decode(b64dec(r.content))||'{}'); GLOCKS.__sha=r.sha; }catch(e){ GLOCKS={}; } return GLOCKS; }
 async function gLock(a, off){   // off = 올리지 않고 표시만 풀기
@@ -599,10 +603,11 @@ async function gLock(a, off){   // off = 올리지 않고 표시만 풀기
     await gLocks(); const sha=GLOCKS.__sha, m={...GLOCKS}, cur=lockOf(a); delete m.__sha;
     if(off && !cur){ drawList(); arDraw(); return; }
     if(!off && cur && cur.who===me) return vtoast(a+' 영역은 이미 내 작업입니다');
-    if(!off && cur && !confirm(`${a} 영역은 ${lkName(cur)}님이 작업 중입니다. 표시를 내가 가져올까요?`)) return;
+    const take = !off && cur && cur.who!==me;
+    if(take && !confirm(`⚠ 지금 ${lkName(cur)}님이 수정 중인 영역입니다 (${a} · ${lkDays(cur)}).\n\n가져오면 ${lkName(cur)}님의 작업 중 표시가 지워지고, ${lkName(cur)}님이 아직 올리지 않은 수정은 올라가지 못합니다.\n같은 화면을 둘 다 고치면 나중에 한쪽 수정은 버려야 합니다.\n\n${lkName(cur)}님과 먼저 확인하십시오. 그래도 가져올까요?`)) return;
     for(const k of Object.keys(m)) if(blk(k)===a) delete m[k];
     if(!off) m[a]={who:me, name:GH.me.name||me, at:new Date().toISOString()};
-    try{ const r=await gh(R('/contents/'+enc(LOCKF)),{method:'PUT', body:{message:(off?'작업 끝 ':'작업 시작 ')+a, content:b64enc(TE.encode(JSON.stringify(m,null,1)+'\n')), branch:GH.cfg.branch, ...(sha?{sha}:{})}});
+    try{ const r=await gh(R('/contents/'+enc(LOCKF)),{method:'PUT', body:{message:off?'작업 끝 '+a:take?`작업 가져오기 ${a} (${lkName(cur)} → ${GH.me.name||me})`:'작업 시작 '+a, content:b64enc(TE.encode(JSON.stringify(m,null,1)+'\n')), branch:GH.cfg.branch, ...(sha?{sha}:{})}});
       GLOCKS={...m, __sha:r.content.sha}; drawList(); arDraw(); if(off) return vtoast(a+' 영역 작업 중 표시를 풀었습니다');
       const sy=await areaSync([a]); return vtoast(a+' 영역을 작업 중으로 표시했습니다'+(sy?' · '+sy:'')); }
     catch(e){ if(e.status!==409 && e.status!==422) return alert(e.message); }
@@ -682,7 +687,7 @@ function arPage(){
   let st='';
   if(GITM){
     if(lk && lk.who===me) st=`<span><span class="me">내 작업</span> · ${gWhen(lk.at)}부터</span><button class="sec" onclick="gLock('${a}',true)" title="올리지 않고 작업 중 표시만 풉니다">작업 중 풀기</button>`;
-    else if(lk) st=`<span><b>${gEsc(lkName(lk))}</b> 작업 중 · ${gWhen(lk.at)}부터</span>`;
+    else if(lk) st=`<span><b>${gEsc(lkName(lk))}</b> 작업 중 · ${gWhen(lk.at)}부터 · ${lkDays(lk)}</span>${GH.tok&&GH.me?`<button class="take" onclick="gLock('${a}')" title="${gEsc(lkName(lk))}님의 작업 중 표시를 지우고 내가 작업합니다">작업 가져오기</button>`:''}`;
     else st=`<span>작업 중인 사람 없음</span>${GH.tok&&GH.me?`<button onclick="gLock('${a}')">작업 시작</button>`:''}`;
   }
   const log=I.log.map((h,i)=>{ const on=PAST && PAST.a===a && PAST.sha===h.sha, lab=h.v||('↳ '+h.from);
@@ -908,8 +913,8 @@ async function gConnect(){
   if(!GITM){ await gStart(true); } else { GDIR=(await gGet('dir:'+gKey()))||null; Object.keys(GCI).forEach(k=>delete GCI[k]); await gReread(); }
   gDraw(GDIR?'':'연결했습니다. 받기 · 올리기를 하려면 내 PC 작업 폴더를 연결하십시오.'); if(GDIR) gCheck();
 }
-function gDisconnect(){ if(!confirm('GitHub 연결을 끊을까요? (토큰은 지우지 않습니다)')) return;
-  localStorage.removeItem('gh:on'); GITM=false; GDIR=null; GST=null; GNEW=0; GERR=''; clearInterval(GPOLL); document.body.classList.remove('git');
+function gDisconnect(){ if(!confirm('GitHub 연결을 끊을까요? 이 브라우저에 저장된 토큰도 지웁니다. (작업 폴더의 파일은 그대로 둡니다)')) return;
+  localStorage.removeItem('gh:on'); localStorage.removeItem('gh:tok'); GH.tok=''; GH.me=null; GITM=false; GDIR=null; GST=null; GNEW=0; GERR=''; clearInterval(GPOLL); document.body.classList.remove('git');
   LOADED=LOADED.filter(f=>f.mem); gChip(); gClose(); rebuild(); }
 async function gPickDir(){
   if(!window.showDirectoryPicker) return alert('이 브라우저에서는 폴더를 연결할 수 없습니다. 크롬 · 엣지를 쓰십시오.');
