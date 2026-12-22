@@ -323,6 +323,7 @@ body.git .lmode{display:flex}
 .wt .ov{color:#f0b35a;font-weight:600}.wt .me{color:#5EE0A0;font-weight:600}.wt .ad{color:var(--pt);font-weight:600}.wt .rm{color:var(--err);font-weight:600}
 .wt tr.gh td{padding-top:14px;font-weight:700;color:var(--txt);border-bottom:1px solid var(--g500)}
 .scr.empty:not(:hover) .ast.idle{visibility:hidden}
+.pa .pr.ow{color:#f0b35a;font-weight:600;margin-top:6px}.pa label.pr.oc{cursor:pointer;padding-left:18px}.pa label.pr.oc input{accent-color:var(--p500)}.pa label.pr.dis{color:var(--mute);cursor:default}
 .pchk{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;color:var(--sub);cursor:pointer}.pchk input{accent-color:var(--p500)}
 /* 화면대장 · 묶음 리스트 */
 .ac{display:inline-block;font:700 11px/1 ui-monospace,Consolas,monospace;color:#f0b35a;background:var(--g300);padding:3px 6px;border-radius:4px}
@@ -935,6 +936,11 @@ async function gDoPull(){
    · 버전 올릴 영역(primary) = 내가 작업 중인 영역. 작업 중 표시가 하나도 없으면 바뀐 영역 전부
    · 함께 수정(also) = 그 밖의 영역(작업 중인 사람 없음) — 버전은 그대로, 메시지 「함께 수정:」에 화면ID
    · 막힘(blocked) = 남이 작업 중인 영역 — 올리지 않고 내 PC에 그대로 둔다 */
+/* 화면 외 파일 — 영역 화면 · _영역 설명이 아닌 파일(CLAUDE.md · 가이드 · _폴더.js · 화면대장 …)은 기본으로 빼고 올린다. 체크한 것만 같이.
+   화면대장은 Ray(LG_OWNER)만 올린다 — 다른 사람은 체크도 못 함 (git으로 직접 올리는 건 못 막음) */
+const LG_OWNER='raywork429';
+const GOPT=new Set();   // 같이 올리기로 체크한 화면 외 파일
+const isLedgerP = p => p===gPre()+LG_FILE || p.endsWith('/'+LG_FILE) || p===LG_FILE;
 function gPlan(st){
   const me=meId(), pre=gPre(), rows=st?gPutRows(st):[], by={};
   for(const x of rows){ const a=x.p.startsWith(pre)?areaOfFile(x.p):''; (by[a]=by[a]||[]).push(x); }
@@ -944,17 +950,21 @@ function gPlan(st){
   const primary=mine.length ? mine : areas.filter(a=>!blocked.includes(a));
   const also=areas.filter(a=>!primary.includes(a) && !blocked.includes(a));
   const skip=new Set(blocked.flatMap(a=>by[a].map(x=>x.p)));
-  return {by, primary, also, blocked, other:by['']||[], skip, mine, n:rows.length-skip.size};
+  const other=by['']||[];
+  for(const x of other) if(!GOPT.has(x.p) || (isLedgerP(x.p) && me!==LG_OWNER)) skip.add(x.p);
+  return {by, primary, also, blocked, other, skip, mine, n:rows.length-skip.size};
 }
 function gPushBox(st){
   if(!st) return '';
   const P=gPlan(st), ids=a=>P.by[a].map(x=>scrOf(x.p)).join(' · ');
-  if(!P.n && !P.blocked.length) return '';
+  if(!P.n && !P.blocked.length && !P.other.length) return '';
   let h='';
   for(const a of P.primary) h+=`<div class="pr"><span class="sid">${a}</span><b>${gEsc(blkName(a)||'영역')}</b><em>${arInfo(a).ver?gEsc(arInfo(a).ver)+' → ':''}${nextV(arInfo(a).ver)}</em>${P.mine.includes(a)?'<span class="me">내 작업</span>':''}<small>${ids(a)}</small></div>`;
   for(const a of P.also) h+=`<div class="pr fx">함께 바뀐 화면 <small>${ids(a)}</small> — ${a} 영역 · 버전 그대로</div>`;
   for(const a of P.blocked) h+=`<div class="pr no">올리지 않음 <small>${ids(a)}</small> — ${gEsc(lkName(lockOf(a)))}님이 ${a} 영역 작업 중</div>`;
-  if(P.other.length) h+=`<div class="pr">기타 파일 <small>${P.other.map(x=>gEsc(x.p)).join(' · ')}</small></div>`;
+  if(P.other.length){ h+=`<div class="pr ow">⚠ 화면 외 파일 ${P.other.length}개 — 일부러 고친 게 아니면 그대로 두십시오(체크한 것만 같이 올라감)</div>`;
+    for(const x of P.other){ const lg=isLedgerP(x.p), lock=lg && meId()!==LG_OWNER;
+      h+=`<label class="pr oc ${lock?'dis':''}"><input type="checkbox" ${GOPT.has(x.p)&&!lock?'checked':''} ${lock?'disabled':''} onchange="this.checked?GOPT.add(this.dataset.p):GOPT.delete(this.dataset.p);gDraw()" data-p="${gEsc(x.p)}"><small>${gEsc(x.p)}</small>${lock?' — 화면대장은 Ray만 올립니다':''}</label>`; } }
   return `<div class="pa">${h}</div>
     <div class="grow"><input class="gmsg" id="g_msg" placeholder="바꾼 내용 — 예: 신청자 정보 문구 수정"><button class="gb pri" onclick="gDoPush()" ${P.n&&GH.tok?'':'disabled'}>올리기${P.n?' ('+P.n+')':''}</button></div>
     ${P.mine.length?`<label class="pchk"><input type="checkbox" id="g_rel" checked>올리면서 작업 끝내기 (${P.mine.join(' · ')} 작업 중 표시 풀기)</label>`:''}`;
@@ -971,6 +981,7 @@ async function gDoPush(){
     const also=P.also.flatMap(a=>P.by[a].map(x=>scrOf(x.p)));
     const msg=(tags?tags+' ':'')+t+(also.length?'\n\n함께 수정: '+also.join(' · '):'');
     const n=await gPush(msg, {skip:P.skip, release:rel?P.mine:[]});
+    GOPT.clear();
     await gStatus(); await gLocks(); GHB=''; gHist(); Object.keys(GCI).forEach(k=>delete GCI[k]); gChip();
     gDraw(n?'파일 '+n+'개를 올렸습니다'+(tags?' · '+tags:'')+(rel&&P.mine.length?' · 작업 중 표시를 풀었습니다':'')+(P.blocked.length?' · 남이 작업 중인 '+P.blocked.join(' · ')+' 영역 파일은 올리지 않았습니다':'')+'.':'올릴 파일이 없습니다.');
     if(STARTED) drawList();
