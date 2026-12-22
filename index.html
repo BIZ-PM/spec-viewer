@@ -422,7 +422,8 @@ let GVIS=false, GITM=false, GDIR=null, GHEAD='', GSEEN='', GTREE={}, GSHOWN={}, 
 const GAPI = new URLSearchParams(location.search).get('api') || 'https://api.github.com';   // 시험용 주소 바꾸기 (평소엔 GitHub)
 const GCF={};   // 둘 다 고친 파일 → 'theirs'(받은 것으로) · 'mine'(내 것으로) · ''(그대로)
 const LOCKF='_작업중.json';
-const GSKIP = p => /(^|\/)\.git(\/|$)/.test(p) || p===LOCKF || /(^|\/)(desktop\.ini|Thumbs\.db|\.DS_Store)$/i.test(p) || /(^|\/)~\$/.test(p);
+const MEF='_나.json';   // 작업 폴더에 내려 두는 내 GitHub 아이디(Claude가 읽음) — 올리기 대상 아님
+const GSKIP = p => /(^|\/)\.git(\/|$)/.test(p) || p===LOCKF || p===MEF || /(^|\/)(desktop\.ini|Thumbs\.db|\.DS_Store)$/i.test(p) || /(^|\/)~\$/.test(p);
 const gKey = () => GH.cfg.repo+'@'+GH.cfg.branch;
 const gPre = () => { const r=(GH.cfg.root||'').replace(/^\/+|\/+$/g,''); return r ? r+'/' : ''; };
 const gEsc = t => String(t==null?'':t).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
@@ -597,7 +598,9 @@ const meId = () => GH.me && GH.me.login;
 const lkName = l => l ? (l.name||l.who) : '';
 const lkDays = l => { const d=Math.floor((Date.now()-new Date(l.at))/86400000); return d<1?'오늘 시작':d+'일째'; };
 const blkName = a => ((typeof LEDGER!=='undefined' && LEDGER && (LEDGER.blocks||[]).find(x=>x.id===a))||{}).name||'';
-async function gLocks(){ try{ const r=await gh(R('/contents/'+enc(LOCKF)+'?ref='+encodeURIComponent(GH.cfg.branch))); GLOCKS=JSON.parse(TD.decode(b64dec(r.content))||'{}'); GLOCKS.__sha=r.sha; }catch(e){ GLOCKS={}; } return GLOCKS; }
+/* 작업 폴더에 _작업중.json · _나.json 을 내려 둔다 — 팀원 작업 폴더는 git이 아니라서, Claude가 이 두 파일로 「내 작업 영역인지」 확인한다(CLAUDE.md) */
+async function gMirror(){ if(!GDIR || !(await gPerm())) return; try{ const m={...GLOCKS}; delete m.__sha; await gWrite(LOCKF, TE.encode(JSON.stringify(m,null,1)+'\n')); if(GH.me) await gWrite(MEF, TE.encode(JSON.stringify({login:GH.me.login, name:GH.me.name||GH.me.login, at:new Date().toISOString()},null,1)+'\n')); }catch(e){} }
+async function gLocks(){ try{ const r=await gh(R('/contents/'+enc(LOCKF)+'?ref='+encodeURIComponent(GH.cfg.branch))); GLOCKS=JSON.parse(TD.decode(b64dec(r.content))||'{}'); GLOCKS.__sha=r.sha; gMirror(); }catch(e){ GLOCKS={}; } return GLOCKS; }
 async function gLock(a, off){   // off = 올리지 않고 표시만 풀기
   if(!GH.tok || !GH.me) return vtoast('토큰을 넣어야 작업 중 표시를 할 수 있습니다');
   const me=meId();
@@ -610,7 +613,7 @@ async function gLock(a, off){   // off = 올리지 않고 표시만 풀기
     for(const k of Object.keys(m)) if(blk(k)===a) delete m[k];
     if(!off) m[a]={who:me, name:GH.me.name||me, at:new Date().toISOString()};
     try{ const r=await gh(R('/contents/'+enc(LOCKF)),{method:'PUT', body:{message:off?'작업 끝 '+a:take?`작업 가져오기 ${a} (${lkName(cur)} → ${GH.me.name||me})`:'작업 시작 '+a, content:b64enc(TE.encode(JSON.stringify(m,null,1)+'\n')), branch:GH.cfg.branch, ...(sha?{sha}:{})}});
-      GLOCKS={...m, __sha:r.content.sha}; drawList(); arDraw(); if(off) return vtoast(a+' 영역 작업 중 표시를 풀었습니다');
+      GLOCKS={...m, __sha:r.content.sha}; gMirror(); drawList(); arDraw(); if(off) return vtoast(a+' 영역 작업 중 표시를 풀었습니다');
       const sy=await areaSync([a]); return vtoast(a+' 영역을 작업 중으로 표시했습니다'+(sy?' · '+sy:'')); }
     catch(e){ if(e.status!==409 && e.status!==422) return alert(e.message); }
   }
@@ -775,7 +778,7 @@ async function gLockSet(add, rm){
     for(const a of ad) m[a]={who:me, name:GH.me.name||me, at:new Date().toISOString()};
     const msg=[ad.length?'작업 시작 '+ad.join(' · '):'', rr.length?'작업 끝 '+rr.join(' · '):''].filter(Boolean).join(' / ');
     try{ const r=await gh(R('/contents/'+enc(LOCKF)),{method:'PUT', body:{message:msg, content:b64enc(TE.encode(JSON.stringify(m,null,1)+'\n')), branch:GH.cfg.branch, ...(sha?{sha}:{})}});
-      GLOCKS={...m, __sha:r.content.sha}; return {ad, rr, taken}; }
+      GLOCKS={...m, __sha:r.content.sha}; gMirror(); return {ad, rr, taken}; }
     catch(e){ if(e.status!==409 && e.status!==422){ alert(e.message); return null; } }
   }
   alert('작업 중 표시를 저장하지 못했습니다. 잠시 뒤 다시 하십시오'); return null;
