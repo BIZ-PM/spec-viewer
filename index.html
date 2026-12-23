@@ -188,6 +188,8 @@ body.full .pmode{display:none}
 .fsx small{color:var(--g500);margin-left:4px}.fsx:hover{background:var(--p500)}
 body.full .top,body.full .nlist,body.full .nside{display:none}
 body.full .nwrap{grid-template-columns:minmax(0,1fr);padding:0}
+/* 12/23 Ray: 설계를 켠 채 전체화면이면 설계 칸이 남아 화면이 작은 칸으로 밀리던 문제 — 전체화면은 화면만 */
+body.full .nwrap.nwrap.nwrap{grid-template-columns:minmax(0,1fr)}body.full .nwrap.nwrap .nside{display:none}
 body.full .fsx{display:block}
 /* 자동 읽기 모드: 폴더 연결 숨김 (파일 넣기 · 끌어다 놓기 = 다른 폴더 파일 추가, 비우기 = 추가한 파일만 빼기) */
 body.live button[onclick^="pickDir"] { display: none !important; }
@@ -1468,6 +1470,9 @@ function renderScreen(){
 function fit(){
   const sc=$('#nscreen'), pt=$('#npt'); if(!pt||!sc.offsetParent) return;
   const W=scrW(), z=Math.min(1, sc.clientWidth/W);
+  // 12/23 Ray: 원본 HTML을 그대로 돌리는 화면(iframe)은 전체화면일 때 창 높이까지 늘린다 — 고정 높이(900 · 1000px)라 아래가 비던 문제
+  const full=document.body.classList.contains('full');
+  for(const fr of pt.querySelectorAll('iframe[class$="-frame"]')){ if(!fr.dataset.h0) fr.dataset.h0=parseFloat(fr.style.height)||fr.offsetHeight; const H=+fr.dataset.h0; fr.style.height=(full?Math.max(H, Math.floor(window.innerHeight/z)):H)+'px'; }
   pt.style.transform=`scale(${z})`; sc.style.height=Math.ceil(pt.offsetHeight*z)+'px';
   place(z); markers();
 }
