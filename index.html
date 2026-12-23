@@ -345,6 +345,11 @@ body.git .ltools{display:none}
 .avl .lg .now{flex:none;font-size:12px;font-weight:700;color:#5EE0A0;width:74px;text-align:center}
 .avl .lg.on{background:rgba(229,50,45,.08)}.avl .lg.on .now{color:var(--err)}
 .nstage.pastcur #nscreen{box-shadow:inset 0 0 0 4px var(--err)}
+.mkbar{padding:0 16px 10px}.mkbar select{width:100%;height:32px;padding:0 10px;border-radius:6px;border:1px solid var(--line);background:var(--g0);color:var(--txt);font:inherit;font-size:12.5px}
+.avl .lg .mks{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.avl .lg .mk{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:10px;background:rgba(143,176,255,.16);color:#8FB0FF;font-size:11.5px;font-weight:700}
+.avl .lg .mk i{font-style:normal;cursor:pointer;opacity:.6}.avl .lg .mk i:hover{opacity:1}
+.avl .lg button.mkb{height:26px;padding:0 10px;font-size:12px;font-weight:600}
 .bbar .pbar{flex:none;display:flex;align-items:center;gap:8px;padding:0 4px 0 10px;height:26px;border-radius:13px;background:var(--err);color:#fff;font-size:12px;font-weight:700;white-space:nowrap}
 .bbar .pbar button{width:auto;height:20px;padding:0 8px;border-radius:10px;background:#fff;color:var(--err);font-size:11.5px;font-weight:700}
 .asum{margin:2px 0 8px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);cursor:pointer;font-size:12px;color:var(--sub)}
@@ -447,7 +452,7 @@ body.git .lmode{display:flex}
   <aside class="nlist">
     <div class="lhead"><input id="lq" placeholder="화면ID · 이름 검색" spellcheck="false"><button class="tg" onclick="togSide('l')" title="접기">«</button></div>
     <div class="lmode" id="lmode"></div>
-    <div class="lfold" id="lfold"><button onclick="foldAll(0)" title="코드만 보기">전체 접기</button><button onclick="foldAll(1)" title="코드를 펼치고 영역 줄까지만">영역 접기</button><button onclick="foldAll(2)" title="화면까지 모두">모두 펼치기</button></div>
+    <div class="mkbar" id="mkbar" style="display:none"></div><div class="lfold" id="lfold"><button onclick="foldAll(0)" title="코드만 보기">전체 접기</button><button onclick="foldAll(1)" title="코드를 펼치고 영역 줄까지만">영역 접기</button><button onclick="foldAll(2)" title="화면까지 모두">모두 펼치기</button></div>
     <div id="nlist"></div>
     <div class="lfoot"><div id="fold"></div>
       <div class="ltools"><button class="loc" onclick="pickDir()" title="설계 폴더 연결 · 바꾸기">폴더 연결</button><button onclick="pickFiles()" title="화면ID 파일 추가 (끌어다 놓아도 됨)">파일 넣기</button><button onclick="reread()" title="다시 읽기 (F5)">다시 읽기</button><button id="clr" onclick="clearAll()" title="넣은 파일 비우기">비우기</button></div></div></aside>
@@ -472,8 +477,9 @@ const GAPI = new URLSearchParams(location.search).get('api') || 'https://api.git
 const GCF={};   // 둘 다 고친 파일 → 'theirs'(받은 것으로) · 'mine'(내 것으로) · ''(그대로)
 const LOCKF='_작업중.json';
 const MEF='_나.json';
-const STF='_상태.json';   // 영역 상태(대기 · 기획완료 · 핸드오프 · 개발중 · 온에어) + 바꾼 이력 — 뷰어 영역 개요에서 고른다. 받기 · 올리기 대상 아님   // 작업 폴더에 내려 두는 내 GitHub 아이디(Claude가 읽음) — 올리기 대상 아님
-const GSKIP = p => /(^|\/)\.git(\/|$)/.test(p) || p===LOCKF || p===MEF || p===STF || /\.crswap$/i.test(p) ||   // .crswap = 크롬이 파일 쓸 때 잠깐 만드는 임시 파일
+const STF='_상태.json';
+const MKF='_마크.json';   // 마크(개편 이름 → 영역별 버전) + 달고 뗀 이력 — 뷰어 수정이력에서 단다. 받기 · 올리기 대상 아님   // 영역 상태(대기 · 기획완료 · 핸드오프 · 개발중 · 온에어) + 바꾼 이력 — 뷰어 영역 개요에서 고른다. 받기 · 올리기 대상 아님   // 작업 폴더에 내려 두는 내 GitHub 아이디(Claude가 읽음) — 올리기 대상 아님
+const GSKIP = p => /(^|\/)\.git(\/|$)/.test(p) || p===LOCKF || p===MEF || p===STF || p===MKF || /\.crswap$/i.test(p) ||   // .crswap = 크롬이 파일 쓸 때 잠깐 만드는 임시 파일
   /(^|\/)(desktop\.ini|Thumbs\.db|\.DS_Store)$/i.test(p) || /(^|\/)~\$/.test(p);
 const gKey = () => GH.cfg.repo+'@'+GH.cfg.branch;
 const gPre = () => { const r=(GH.cfg.root||'').replace(/^\/+|\/+$/g,''); return r ? r+'/' : ''; };
@@ -695,6 +701,7 @@ function stHist(a){   // 상태 바꾼 이력 + 작업 시작 · 끝 + 올린 �
   const ev=[];
   for(const x of ((GSTAT[a]&&GSTAT[a].log)||[])) ev.push({at:x.at, who:x.name||x.who, t:`<b class="${stCls(x.s)}">${gEsc(x.s)}</b>`, d:gEsc(x.from)+' → '+gEsc(x.s)});
   for(const x of GLKLOG.filter(x=>x.a===a)) ev.push({at:x.date, who:x.who, t:'<b class="st1">작업중</b>', d:x.k==='끝'?'작업 중 표시 풂':x.k==='가져오기'?'작업 가져옴':'작업 시작'});
+  for(const x of (GMARK.log||[]).filter(x=>x.a===a)) ev.push({at:x.at, who:x.name||x.who, t:'<b>마크</b>', d:'「'+gEsc(x.m)+'」 '+(x.act==='옮기기'?gEsc(x.from)+' → '+gEsc(x.v):gEsc(x.v)+' '+x.act)});
   for(const h of arInfo(a).log.filter(h=>h.v && h.v!=='최초')) ev.push({at:h.date, who:h.who, t:'<b>'+gEsc(h.v)+'</b>', d:'올림 — '+gEsc(h.title)});
   return ev.sort((x,y)=>String(y.at).localeCompare(String(x.at)));
 }
@@ -706,6 +713,54 @@ function stBlock(a){   // 영역 개요 「상태」 — 지금 상태 · 고르
   const ev=STH===a?stHist(a):null;
   return `<div class="avt">상태</div><div class="avst"><span class="stb ${stCls(cur)}">${cur}</span><span class="stsel">${btns}</span><button class="stm" onclick="STH=STH==='${a}'?'':'${a}';arPage()">${ev?'접기':'자세히 보기'}</button></div>${note?`<div class="stnw">${note}</div>`:''}
     ${ev?`<div class="sth">${ev.length?ev.map(x=>`<div class="sr"><span class="shw">${gWhen(x.at)}</span><span class="shs">${x.t}</span><span class="shd">${x.d}</span><span class="shu">${gEsc(x.who||'')}</span></div>`).join(''):'<p class="ave">아직 바꾼 이력이 없습니다.</p>'}</div>`:''}`;
+}
+/* ── 마크 (12/23 Ray) — 수정이력의 버전에 개편 이름(「온보딩 개편」 등)을 단다. 여러 영역이 같은 이름을 쓰면 그 개편 때의 화면 묶음이 된다
+   _마크.json {marks:{"온보딩 개편":{"P300":{sha, v, who, name, at}}}, log:[{m, a, v, from, act, who, name, at}]} — 한 영역에서 같은 마크는 한 버전에만 */
+let GMARK={marks:{}, log:[]};
+async function gMarks(){ try{ const r=await gh(R('/contents/'+enc(MKF)+'?ref='+encodeURIComponent(GH.cfg.branch))); const o=JSON.parse(TD.decode(b64dec(r.content))||'{}'); GMARK={marks:o.marks||{}, log:o.log||[], __sha:r.sha}; }catch(e){ GMARK={marks:{}, log:[]}; } return GMARK; }
+const mkNames = () => Object.keys(GMARK.marks||{}).sort((x,y)=>x.localeCompare(y,'ko'));
+const mkOn = (a, sha) => mkNames().filter(m=>GMARK.marks[m][a] && GMARK.marks[m][a].sha===sha);
+async function gSetMark(m, a, h, off){
+  if(!GH.tok || !GH.me) return vtoast('토큰을 넣어야 마크를 달 수 있습니다');
+  const me=meId(), nm=GH.me.name||me;
+  for(let t=0;t<3;t++){
+    await gMarks(); const sha=GMARK.__sha, M={marks:JSON.parse(JSON.stringify(GMARK.marks)), log:[...GMARK.log]}, prev=M.marks[m]&&M.marks[m][a], at=new Date().toISOString();
+    if(off){ if(!prev) return; delete M.marks[m][a]; if(!Object.keys(M.marks[m]).length) delete M.marks[m]; }
+    else { if(prev && prev.sha===h.sha) return vtoast(`${a} ${h.v}에 이미 「${m}」 마크가 있습니다`); (M.marks[m]=M.marks[m]||{})[a]={sha:h.sha, v:h.v, who:me, name:nm, at}; }
+    M.log=[{m, a, v:off?prev.v:h.v, from:!off&&prev?prev.v:'', act:off?'떼기':prev?'옮기기':'달기', who:me, name:nm, at}, ...M.log].slice(0,500);
+    const msg = off ? `마크 떼기 ${m}: ${a} ${prev.v}` : `마크 ${m}: ${a} ${prev?prev.v+' → ':''}${h.v}`;
+    try{ const r=await gh(R('/contents/'+enc(MKF)),{method:'PUT', body:{message:msg, content:b64enc(TE.encode(JSON.stringify({marks:M.marks, log:M.log},null,1)+'\n')), branch:GH.cfg.branch, ...(sha?{sha}:{})}});
+      GMARK={...M, __sha:r.content.sha}; drawList(); if(AREAV) arPage(); return vtoast(msg); }
+    catch(e){ if(e.status!==409 && e.status!==422) return alert(e.message); }
+  }
+  alert('마크를 저장하지 못했습니다. 잠시 뒤 다시 하십시오');
+}
+function mkAdd(a, sha, v){
+  const ns=mkNames(), m=prompt(`${a} ${v}에 달 마크(개편 이름)${ns.length?'\n\n있는 마크: '+ns.join(' · '):'\n\n예: 온보딩 개편 · 결재함 개편'}\n\n같은 영역에 같은 마크가 다른 버전에 있으면 이 버전으로 옮깁니다.`, ns[0]||'');
+  if(m && m.trim()) gSetMark(m.trim(), a, {sha, v});
+}
+function mkOff(m, a){ if(confirm(`${a}에서 「${m}」 마크를 뗄까요?`)) gSetMark(m, a, null, true); }
+// 개편 보기 — 마크를 고르면 그 마크가 달린 영역은 그 버전으로, 나머지는 최신으로
+async function markOpen(m){
+  const set=GMARK.marks[m]; if(!set || !GITM) return;
+  try{
+    vtoast('「'+m+'」 불러오는 중…');
+    const pre=gPre(), add=[], areas={};
+    for(const [a,x] of Object.entries(set)){
+      const tree=await gTree(x.sha), ps=Object.keys(tree).filter(p=>p.startsWith(pre) && /\.js$/i.test(p) && areaOfFile(p)===a);
+      const us=await pool(ps, 6, p=>gBlob(tree[p])); ps.forEach((p,i)=>add.push({name:p.slice(pre.length), code:TD.decode(us[i]), past:true}));
+      areas[a]={sha:x.sha, label:x.v, when:gWhen(x.at)};
+    }
+    if(!PAST) PAST={keep:LOADED};
+    LOADED=[...PAST.keep.filter(f=>!areas[areaOfFile(f.name)]), ...add];
+    Object.assign(PAST, {areas, mark:m}); document.body.classList.add('past'); rebuild(); drawList(); if(AREAV) arPage();
+  }catch(e){ alert('개편 화면을 불러오지 못했습니다: '+e.message); }
+}
+function mkBar(){
+  const el=$('#mkbar'); if(!el) return; const ns=mkNames();
+  if(!GITM || !ns.length){ el.innerHTML=''; el.style.display='none'; return; }
+  el.style.display=''; const cur=PAST&&PAST.mark||'';
+  el.innerHTML=`<select onchange="this.value?markOpen(this.value):pastExit()" title="마크(개편 이름)를 고르면 그 개편 때의 화면으로 봅니다"><option value="">개편 보기 — 최신</option>${ns.map(n=>`<option value="${gEsc(n)}" ${n===cur?'selected':''}>${gEsc(n)} (영역 ${Object.keys(GMARK.marks[n]).length})</option>`).join('')}</select>`;
 }
 async function gLock(a, off){   // off = 올리지 않고 표시만 풀기
   if(!GH.tok || !GH.me) return vtoast('토큰을 넣어야 작업 중 표시를 할 수 있습니다');
@@ -740,7 +795,7 @@ async function gHist(){
   try{ const head=await gHead(); if(head===GHB && GHIST) return;
     const out=[]; for(let pg=1;pg<=3;pg++){ const r=await gh(R('/commits?sha='+encodeURIComponent(GH.cfg.branch)+'&per_page=100&page='+pg)); out.push(...r); if(r.length<100) break; }
     GHIST=out.map(hParse).filter(h=>Object.keys(h.tags).length||h.also.length); GHB=head;
-    GLKLOG=out.flatMap(lkParse); await gStats();
+    GLKLOG=out.flatMap(lkParse); await gStats(); await gMarks();
     const root=out[out.length-1]; GROOT=null;
     if(root && !(root.parents||[]).length){ try{ const t=await gTree(root.sha); GROOT={...hParse(root), areas:new Set(Object.keys(t).map(areaOfFile).filter(Boolean))}; }catch(e){} } }
   catch(e){ return; }
@@ -791,7 +846,8 @@ document.addEventListener('click', e=>{ if(APA && !e.target.closest('#apop')) ar
 
 /* ── 영역 개요 — 화면 리스트의 영역 줄을 누르면 가운데에. 작업 중 · 기능 설명 · 수정이력(버전별 과거본 보기)
    기능 설명 = 화면 폴더의 _영역/E300.js  →  area('E300', { desc: ['설명 한 줄', ...] });  영역 담당자가 고친다(영역 파일이라 버전 · 이력에 같이 잡힘) */
-let AREAS={}, AREAV='', PAST=null;
+let AREAS={}, AREAV='', PAST=null;   // PAST = {keep, areas:{영역:{sha, label, when}}, mark}
+const pastOf = a => PAST && PAST.areas && PAST.areas[a];
 function area(id, o){ AREAS[String(id).toUpperCase()]=o||{}; }
 function arView(a){ AREAV=a;   // 영역 개요를 열면서 그 영역 화면을 펼치고, 이미 펼쳐져 있으면 접는다
   { const row=[...document.querySelectorAll('#nlist .arow')].find(r=>{ const x=r.querySelector('.sid'); return x&&x.textContent===a; }), c=row&&row.querySelector('.car'), open=!!(c&&!c.classList.contains('off')); loGet('b:'+a); LO['b:'+a]=!open; LO['w:'+a]=!open; if(KEY) ls.set('lopen',LO); }
@@ -806,15 +862,15 @@ function arPage(){
     else if(lk) st=`<span><b>${gEsc(lkName(lk))}</b> 작업 중 · ${gWhen(lk.at)}부터 · ${lkDays(lk)}</span>${GH.tok&&GH.me?`<button class="take" onclick="gLock('${a}')" title="${gEsc(lkName(lk))}님의 작업 중 표시를 지우고 내가 작업합니다">작업 가져오기</button>`:''}`;
     else st=`<span>작업 중인 사람 없음</span>${GH.tok&&GH.me?`<button onclick="gLock('${a}')">작업 시작</button>`:''}`;
   }
-  const log=I.log.map((h,i)=>{ const on=PAST && PAST.a===a && PAST.sha===h.sha, lab=h.v||('↳ '+h.from);
-    return `<div class="lg ${h.v?'':'fx'} ${on?'on':''}"><span class="lv">${gEsc(h.v||'함께 수정')}</span><span class="lt">${h.v?'':gEsc(h.from)+'에서 · '+h.scr.map(gEsc).join(' · ')+' — '}${gEsc(h.title)}${h.v&&h.also.length?`<small>함께 바뀐 화면: ${h.also.map(gEsc).join(' · ')}</small>`:''}</span><span class="lw">${gWhen(h.date)} · ${gEsc(h.who)}</span>${on?'<span class="now">보는 중</span>':i===0&&!PAST?'<span class="now">최신</span>':`<button onclick="pastOpen('${a}','${h.sha}','${gEsc(lab)}','${gWhen(h.date)}')">이 버전 보기</button>`}</div>`; }).join('');
-  const m=arMain(a), pv=m?`<div class="avpv"><div class="pvc ${PAST&&PAST.a===a?'past':''}"></div></div>`:'';   // 대표 화면 미리보기 — 보기만(누르지 않음)
+  const log=I.log.map((h,i)=>{ const on=pastOf(a) && pastOf(a).sha===h.sha, lab=h.v||('↳ '+h.from), mks=h.v?mkOn(a,h.sha):[];
+    return `<div class="lg ${h.v?'':'fx'} ${on?'on':''}"><span class="lv">${gEsc(h.v||'함께 수정')}</span><span class="lt">${h.v?'':gEsc(h.from)+'에서 · '+h.scr.map(gEsc).join(' · ')+' — '}${gEsc(h.title)}${h.v&&h.also.length?`<small>함께 바뀐 화면: ${h.also.map(gEsc).join(' · ')}</small>`:''}${mks.length?`<span class="mks">${mks.map(m=>`<span class="mk" title="마크 — ${gEsc(GMARK.marks[m][a].name||'')} · ${gWhen(GMARK.marks[m][a].at)}">${gEsc(m)}${GH.tok?`<i data-m="${gEsc(m)}" onclick="event.stopPropagation();mkOff(this.dataset.m,'${a}')" title="마크 떼기">×</i>`:''}</span>`).join('')}</span>`:''}</span>${h.v&&GH.tok?`<button class="mkb" onclick="mkAdd('${a}','${h.sha}','${gEsc(h.v)}')" title="이 버전에 마크(개편 이름) 달기">마크</button>`:''}<span class="lw">${gWhen(h.date)} · ${gEsc(h.who)}</span>${on?'<span class="now">보는 중</span>':i===0&&!PAST?'<span class="now">최신</span>':`<button onclick="pastOpen('${a}','${h.sha}','${gEsc(lab)}','${gWhen(h.date)}')">이 버전 보기</button>`}</div>`; }).join('');
+  const m=arMain(a), pv=m?`<div class="avpv"><div class="pvc ${pastOf(a)?'past':''}"></div></div>`:'';   // 대표 화면 미리보기 — 보기만(누르지 않음)
   el.innerHTML=`<div class="${pv?'avg':''}">${pv}<div class="avbox"><div class="avh"><span class="sid">${a}</span><b>${gEsc(blkName(a)||'영역')}</b><em>${gEsc(I.ver)}</em></div>
     ${m?`<div class="avm"><span class="sid">${m.id}</span>${gEsc(m.name||'')}<small>${m.id===a?'대표 화면':'첫 화면'}</small><button onclick="go('${m.id}')">화면 열기 ›</button></div>`:''}
     ${st?`<div class="avs">${st}</div>`:''}
     ${GITM?stBlock(a):''}
     <div class="avt">기능 설명</div>${desc.length?`<ul class="avd">${desc.map(x=>`<li>${x}</li>`).join('')}</ul>`:`<p class="ave">아직 없습니다. 화면 폴더의 <code>_영역/${a}.js</code>에 적습니다 — <code>area('${a}', { desc: ['…'] });</code></p>`}
-    ${GITM?`<div class="avt">수정이력</div>${log?`<div class="avl">${PAST&&PAST.a===a?`<div class="lg"><span class="lv">최신</span><span class="lt">지금 올라가 있는 내용</span><button onclick="pastExit()">최신으로 돌아가기</button></div>`:''}${log}</div>`:`<p class="ave">${GHIST?'아직 없습니다. 올릴 때 버전이 붙습니다.':'불러오는 중…'}</p>`}`:''}</div></div>`;
+    ${GITM?`<div class="avt">수정이력</div>${log?`<div class="avl">${pastOf(a)?`<div class="lg"><span class="lv">최신</span><span class="lt">지금 올라가 있는 내용</span><button onclick="pastExit()">최신으로 돌아가기</button></div>`:''}${log}</div>`:`<p class="ave">${GHIST?'아직 없습니다. 올릴 때 버전이 붙습니다.':'불러오는 중…'}</p>`}`:''}</div></div>`;
   if(m){ $('#narea .pvc').appendChild(prevEl(m)); arFit(); setTimeout(arFit, 60); }   // 스크롤바가 생기며 폭이 바뀌면 다시 맞춤
 }
 // 개요 미리보기 화면 = X00(대표 화면), 없으면 그 영역 첫 화면(패널 제외)
@@ -847,14 +903,16 @@ async function pastOpen(a, sha, label, when){
     const us=await pool(ps, 6, p=>gBlob(tree[p]));
     if(!PAST) PAST={keep:LOADED};
     LOADED=[...PAST.keep.filter(x=>areaOfFile(x.name)!==a), ...ps.map((p,i)=>({name:p.slice(pre.length), code:TD.decode(us[i]), past:true}))];
-    Object.assign(PAST, {a, sha, label, when});
+    Object.assign(PAST, {areas:{[a]:{sha, label, when}}, mark:null});
     document.body.classList.add('past'); rebuild();
     const f=SCREENS.find(x=>blk(x.id)===a && !x.parent);
     if(f) go(f.id); else { drawList(); arPage(); vtoast('이 버전에는 '+a+' 영역 화면이 없습니다'); }
   }catch(e){ alert('과거본을 불러오지 못했습니다: '+e.message); }
 }
-function pastExit(){ if(!PAST) return; LOADED=PAST.keep; PAST=null; document.body.classList.remove('past'); $('.nstage').classList.remove('pastcur'); rebuild(); if(AREAV){ drawList(); arPage(); } }
-const pastBadge = () => PAST ? `<span class="pbar" title="${PAST.when} 커밋 ${PAST.sha.slice(0,7)}">과거본 · ${PAST.a} ${gEsc(PAST.label)}<button onclick="pastExit()">최신으로</button></span>` : '';
+function pastExit(){ if(!PAST) return; LOADED=PAST.keep; PAST=null; setTimeout(mkBar,0); document.body.classList.remove('past'); $('.nstage').classList.remove('pastcur'); rebuild(); if(AREAV){ drawList(); arPage(); } }
+const pastBadge = () => { if(!PAST) return ''; const a=blk(CUR), x=pastOf(a), ks=Object.keys(PAST.areas||{}), f=x||PAST.areas[ks[0]]||{};
+  const lab = PAST.mark ? `개편 보기 · ${gEsc(PAST.mark)} · ${a} ${x?gEsc(x.label):'최신(마크 없음)'}` : `과거본 · ${ks[0]} ${gEsc(f.label||'')}`;
+  return `<span class="pbar" title="${f.when||''} 커밋 ${(f.sha||'').slice(0,7)}">${lab}<button onclick="pastExit()">최신으로</button></span>`; };
 
 /* ── 작업장 — 처음엔 전체 조회. 「수정」 → 고칠 영역 고르기 → 고른 영역을 한 번에 작업 중으로 표시 → 화면 리스트에 그 영역만 ──
    작업장 = 내가 작업 중인 영역(_작업중.json). 그래서 남에게 보이는 「작업 중」과 내 작업장이 늘 같다. 올리기(작업 끝내기) 하면 작업장에서 빠진다. */
@@ -1625,9 +1683,10 @@ function drawList(){
     (ERRS.length?`<div class="errs">${ERRS.join('<br>')}</div>`:'');
   const s=scr(CUR), b0=baseOf(s), url=s.url||b0.url||'';
   $('#bbar').innerHTML = `<span class="dt"><i></i><i></i><i></i></span><button onclick="back()" title="뒤로 (Backspace)" ${PROTO_ON()&&HIST.length?'':'disabled'}>←</button><button onclick="reread()" title="다시 읽기 (F5)">↻</button><span class="url">${url?url:`<span class="sid">${s.id}</span>${s.name||''}<small>${s.sub||(s.parent?s.parent+' 위에 뜨는 패널':'')}</small>`}</span>${GITM?'<span class="ginfo" id="ginfo"></span>':''}`;
-  if(GITM && !AREAV && !(PAST && blk(CUR)===PAST.a)) gInfo();   // 과거본 화면에서는 최신 정보(버전 · 마지막 수정)를 숨김
+  if(GITM && !AREAV && !pastOf(blk(CUR))) gInfo();   // 과거본 화면에서는 최신 정보(버전 · 마지막 수정)를 숨김
   if(PAST && !AREAV){ $('#bbar').insertAdjacentHTML('beforeend', pastBadge()); }
-  $('.nstage').classList.toggle('pastcur', !!(PAST && !AREAV && blk(CUR)===PAST.a));
+  $('.nstage').classList.toggle('pastcur', !!(!AREAV && pastOf(blk(CUR))));
+  mkBar();
   if(AREAV) arBar();
 }
 function globBlock(){
