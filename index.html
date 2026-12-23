@@ -787,8 +787,8 @@ function cmpOpts(){
   if(o.length===1 && GTREE[p]) o.push({k:'remote', t:'올린 최신'});   // 이력이 아직 없을 때
   return o;
 }
-async function cmpCode(k){   // 그 버전의 이 화면 파일 원문 (없으면 '')
-  const b=baseOf(scr(CUR)), a=blk(b.id), p=gPre()+b.file, key=k+'@'+p+'@'+GHEAD; if(key in CMPC) return CMPC[key];
+async function cmpCode(k, file){   // 그 버전의 화면 파일 원문 (없으면 ''). file = 화면 파일(기본 = 지금 화면의 바탕 화면)
+  const b=baseOf(scr(CUR)), a=blk(b.id), p=gPre()+(file||b.file), key=k+'@'+p+'@'+GHEAD; if(key in CMPC) return CMPC[key];
   let sha=''; if(k==='remote') sha=GTREE[p]||''; else if(k.startsWith('h:')){ const tr=await gTree(k.slice(2)); sha=tr[p]||''; }
   return CMPC[key] = sha ? TD.decode(await gBlob(sha)) : '';
 }
@@ -797,7 +797,7 @@ function cmpEval(code, file){   // 화면 파일 원문 → 화면 정의 (화�
   try{ const s=document.createElement('script'); s.textContent=code+'\n'; document.body.appendChild(s); s.remove(); return SCREENS[0]||null; }
   finally{ SCREENS=S0; ERRS=E0; __cur=c0; }
 }
-function cmpPaint(side, o, msg){
+function cmpPaint(side, o, msg, po){   // po = 위에 뜨는 패널(그 버전) · 'none' = 그 버전엔 패널 없음
   const box=$('#cmp'+side+' .cmpv'); if(!box) return; box.innerHTML=''; box.style.height='';
   if(!o){ box.innerHTML=`<p class="cmpe">${msg||'이 버전에는 이 화면이 없습니다.'}</p>`; return; }
   const W=o.width||CFG.width||1344, d=document.createElement('div'); d.className='cpt'; d.id='cmpS'+side; d.style.width=W+'px';
@@ -807,24 +807,39 @@ function cmpPaint(side, o, msg){
     d.innerHTML=d.innerHTML.replace(/#npt\b/g, '#cmpS'+side);
     box.appendChild(d); if(o.after) o.after(d, G);
   }catch(e){ d.innerHTML=`<div style="padding:40px;color:#C9281F">${gEsc(e.message)}</div>`; box.appendChild(d); }
+  // 12/23 Ray: 패널(P301 등)은 바탕 화면 위에 그 버전 패널을 같은 자리에 띄운다
+  if(po==='none') box.insertAdjacentHTML('afterbegin', '<p class="cmpe" style="padding:8px;background:#FFF4E0;color:#B25E00">이 버전에는 이 패널이 없습니다 — 바탕 화면만 보입니다</p>');
+  else if(po){ try{
+    const cur=scr(CUR), lab=cur&&cur.cases&&cur.cases[pIdx(cur)]?cur.cases[pIdx(cur)][0]:'', ci=Math.max(0,(po.cases||[]).findIndex(c=>c[0]===lab)), pl=po.place||{type:'below'};
+    let inner=''; try{ inner=po.cases[ci][1](G); }catch(e){ inner=`<div style="padding:20px;color:#C9281F">${gEsc(e.message)}</div>`; }
+    const ov=document.createElement('div'); ov.id='cmpO'+side; ov.style.cssText='position:absolute;inset:0;z-index:39;pointer-events:none';
+    ov.innerHTML=(pl.type==='drawer'
+      ? `<div style="position: absolute; inset: 0; z-index: 39; background: rgba(16,22,40,.42);"></div><div class="np" style="position: absolute; z-index: 40; top: 0; right: 0; height: 100%; width: ${pl.width||440}px; background: #FFFFFF; box-shadow: -12px 0 32px rgba(16,22,40,.18); overflow: auto;">${inner}</div>`
+      : `<div class="np" style="position: absolute; z-index: 40; width: ${pl.width||600}px; background: #FFFFFF; border-radius: 18px; box-shadow: 0 16px 40px rgba(31,38,51,.18), inset 0 0 0 1px #E3E8F1;">${inner}</div>`).replace(/#nover\b/g, '#cmpO'+side).replace(/#npt\b/g, '#cmpS'+side);
+    d.appendChild(ov); [...ov.children].forEach(x=>x.style.pointerEvents='auto'); if(po.after) po.after(d, G);
+    if(pl.type!=='drawer'){ const np=ov.querySelector('.np'), an=pl.anchor && d.querySelector(pl.anchor);
+      if(!an || !an.getClientRects().length){ np.style.top='100px'; np.style.left=(W-(pl.width||600))/2+'px'; }
+      else { const B=d.getBoundingClientRect(), r=an.getBoundingClientRect(), z0=B.width/W||1, l=(r.left-B.left)/z0, rr=(r.right-B.left)/z0, bt=(r.bottom-B.top)/z0, w=pl.align==='match'?(rr-l):(pl.width||600);
+        np.style.width=w+'px'; np.style.top=(bt+(pl.gap||10))+'px'; np.style.left=(pl.align==='right'?rr-w:pl.align==='center'?(l+rr)/2-w/2:l)+'px'; } }
+  }catch(e){ box.insertAdjacentHTML('afterbegin', `<p class="cmpe">패널을 그리지 못했습니다: ${gEsc(e.message)}</p>`); } }
   const fitc=()=>{ const z=Math.min(1, box.clientWidth/W); d.style.transform=`scale(${z})`; box.style.height=Math.ceil(d.offsetHeight*z)+'px'; };
   fitc(); setTimeout(fitc, 300); setTimeout(fitc, 1200);
 }
 async function cmpDraw(){
   const st=$('.nstage'), el=$('#ncmp'); if(!CMP || !el) return; st.classList.add('cmp');
-  const b=baseOf(scr(CUR)), os=cmpOpts();
+  const s0=scr(CUR), b=baseOf(s0), pn=s0.parent?s0:null, os=cmpOpts();
   if(!CMP.L || !os.some(x=>x.k===CMP.L)){ const hs=os.filter(x=>x.k!=='now'); CMP.L=(arDirty(blk(b.id))||PAST ? hs[0] : hs[1]||hs[0] || os[0]).k; }   // 기본: 내 PC에 고친 게 있으면 올린 최신, 아니면 그 앞 버전
   if(!os.some(x=>x.k===CMP.R)) CMP.R='now';
   const sel=side=>`<select onchange="CMP.${side}=this.value;cmpDraw()">${os.map(x=>`<option value="${gEsc(x.k)}" ${CMP[side]===x.k?'selected':''}>${gEsc(x.t)}</option>`).join('')}</select>`;
   const tip = os.length>1 ? '' : '<span class="cmpn">아직 올라간 버전이 없습니다</span>';
-  el.innerHTML=`<div class="cmpt"><b>${b.id}</b> ${gEsc(b.name||'')}${b.id!==CUR?' <small>(패널은 상위 화면으로 비교)</small>':''}${tip}</div>
+  el.innerHTML=`<div class="cmpt">${pn?`<b>${pn.id}</b> ${gEsc(pn.name||'')} <small>— ${b.id} ${gEsc(b.name||'')} 위에 뜨는 패널</small>`:`<b>${b.id}</b> ${gEsc(b.name||'')}`}${tip}</div>
     <div class="cmpg"><div class="cmpc" id="cmpL"><div class="cmph">왼쪽 ${sel('L')}</div><div class="cmpv"><p class="cmpe">불러오는 중…</p></div></div>
     <div class="cmpc" id="cmpR"><div class="cmph">오른쪽 ${sel('R')}</div><div class="cmpv"><p class="cmpe">불러오는 중…</p></div></div></div>`;
   const run=++CMPN;   // 다시 그리면 앞서 불러오던 것은 버린다
   await Promise.all(['L','R'].map(async side=>{
     const k=CMP[side];
-    if(k==='now') return cmpPaint(side, b);
-    try{ const code=await cmpCode(k); if(run!==CMPN || !CMP || CMP[side]!==k) return; cmpPaint(side, code?cmpEval(code, b.file):null); }
+    if(k==='now') return cmpPaint(side, b, null, pn);
+    try{ const code=await cmpCode(k), pc=pn?await cmpCode(k, pn.file):''; if(run!==CMPN || !CMP || CMP[side]!==k) return; cmpPaint(side, code?cmpEval(code, b.file):null, null, pn?(pc?cmpEval(pc, pn.file):'none'):null); }
     catch(e){ if(run===CMPN) cmpPaint(side, null, '불러오지 못했습니다: '+gEsc(e.message)); }
   }));
 }
