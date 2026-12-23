@@ -53,11 +53,11 @@ body.sbx .sbx{display:none}
 /* ── 본문 = LNB | 화면 | DESCRIPTION ── */
 .nwrap{display:grid;grid-template-columns:var(--lw,250px) minmax(0,1fr);align-items:start;min-height:calc(100vh - var(--gnb))}
 .nwrap .nside{display:none}
-.nwrap.des:not(.r-off){grid-template-columns:var(--lw,250px) minmax(0,1fr) 400px}
+.nwrap.des:not(.r-off){grid-template-columns:var(--lw,250px) minmax(0,1fr) var(--rw,400px)}
 .nwrap.des:not(.r-off) .nside{display:block}
 .nwrap.l-off .nlist{display:none}
 .nwrap.l-off{grid-template-columns:minmax(0,1fr)}
-.nwrap.l-off.des:not(.r-off){grid-template-columns:minmax(0,1fr) 400px}
+.nwrap.l-off.des:not(.r-off){grid-template-columns:minmax(0,1fr) var(--rw,400px)}
 .nlist,.nside{position:sticky;top:var(--gnb);background:var(--g0);height:calc(100vh - var(--gnb));overflow:auto}
 .nlist{border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
 .nside{border-left:1px solid var(--line);padding:24px 20px}
@@ -66,6 +66,10 @@ body.sbx .sbx{display:none}
 .nlist .lrz::after{content:"";position:absolute;top:0;right:0;width:2px;height:100%;background:transparent;transition:background .15s}
 .nlist .lrz:hover::after,body.lrzing .nlist .lrz::after{background:var(--p500)}
 body.lrzing,body.lrzing *{cursor:col-resize!important;user-select:none}body.lrzing iframe{pointer-events:none}
+/* 오른쪽 설계 칸 폭 조절 손잡이 — 설계 칸은 스크롤되므로 창에 고정해 칸 왼쪽 끝에 둔다 */
+.rrz{position:fixed;top:var(--gnb);bottom:0;width:6px;margin-left:-3px;cursor:col-resize;z-index:30;display:none}
+.rrz::after{content:"";position:absolute;top:0;left:2px;width:2px;height:100%;background:transparent;transition:background .15s}
+.rrz:hover::after,body.lrzing .rrz.on::after{background:var(--p500)}
 /* 12/23 Ray: 왼쪽 · 오른쪽 칸 스크롤바 — 어두운 바탕에 맞춘 얇은 둥근 막대 */
 .nlist ::-webkit-scrollbar,.nside::-webkit-scrollbar,.nside ::-webkit-scrollbar{width:10px;height:10px}
 .nlist ::-webkit-scrollbar-track,.nside::-webkit-scrollbar-track,.nside ::-webkit-scrollbar-track{background:transparent}
@@ -1795,6 +1799,17 @@ addEventListener('resize', fit);
     const up=()=>{ document.body.classList.remove('lrzing'); removeEventListener('mousemove',mv); removeEventListener('mouseup',up); if(x) localStorage.setItem('viewer:lw', x); };
     addEventListener('mousemove',mv); addEventListener('mouseup',up); });
   h.addEventListener('dblclick', ()=>{ w.style.removeProperty('--lw'); localStorage.removeItem('viewer:lw'); fit(); });
+  // 오른쪽 설계 칸 — 왼쪽 끝을 끌어서(300~800px), 두 번 누르면 기본 400px. 이 PC에 기억
+  const rs=document.querySelector('.nside'); if(!rs) return;
+  const rv=+localStorage.getItem('viewer:rw'); if(rv) w.style.setProperty('--rw', rv+'px');
+  const r=document.createElement('div'); r.className='rrz'; r.title='끌어서 폭 조절 · 두 번 누르면 기본 폭'; document.body.appendChild(r);
+  const rPlace=()=>{ const on=getComputedStyle(rs).display!=='none' && !document.body.classList.contains('full'); r.style.display=on?'block':'none'; if(on) r.style.left=rs.getBoundingClientRect().left+'px'; };
+  new ResizeObserver(rPlace).observe(rs); new ResizeObserver(rPlace).observe(w); addEventListener('resize', rPlace); setInterval(rPlace, 1000);
+  r.addEventListener('mousedown', e=>{ e.preventDefault(); document.body.classList.add('lrzing'); r.classList.add('on'); let x=0;
+    const mv=ev=>{ x=Math.round(Math.max(300, Math.min(800, w.getBoundingClientRect().right-ev.clientX))); w.style.setProperty('--rw', x+'px'); fit(); rPlace(); };
+    const up=()=>{ document.body.classList.remove('lrzing'); r.classList.remove('on'); removeEventListener('mousemove',mv); removeEventListener('mouseup',up); if(x) localStorage.setItem('viewer:rw', x); };
+    addEventListener('mousemove',mv); addEventListener('mouseup',up); });
+  r.addEventListener('dblclick', ()=>{ w.style.removeProperty('--rw'); localStorage.removeItem('viewer:rw'); fit(); rPlace(); });
 })();
 
 /* ── 시작 ──
