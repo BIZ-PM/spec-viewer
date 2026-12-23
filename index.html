@@ -940,7 +940,12 @@ async function gConnect(){
   localStorage.setItem('gh:cfg', JSON.stringify(GH.cfg)); GH.tok?localStorage.setItem('gh:tok',GH.tok):localStorage.removeItem('gh:tok');
   gDraw('연결 중…');
   try{ GH.me = GH.tok ? await gh('/user') : null; await gHead(); }
-  catch(e){ GERR=e.message; return gDraw(); }
+  catch(e){ GERR=e.message;
+    // 연결 실패 원인을 바로 알 수 있게: 누구 토큰인지 · 어떤 토큰인지 · GitHub이 준 이유
+    const who = GH.me ? GH.me.login+' 계정의 ' : '', fine = /^github_pat_/.test(GH.tok), owner = GH.cfg.repo.split('/')[0];
+    if(e.status===404 && GH.tok) GERR = who+'토큰으로는 '+GH.cfg.repo+'가 보이지 않습니다. ① 조직 · 저장소 초대를 수락했는지 '+(fine ? '② 토큰의 Resource owner가 '+owner+'이고 저장소에 '+GH.cfg.repo.split('/')[1]+'가 골라져 있는지(본인 계정으로 만들었으면 다시 만들기) ③ 토큰이 승인 대기가 아닌지(관리자 승인) 확인하십시오.' : '② 클래식 토큰이면 repo 권한이 체크됐는지 확인하십시오.');
+    else if(e.raw && e.status!==401) GERR += ' — GitHub: '+e.raw;
+    return gDraw(); }
   GERR=''; localStorage.setItem('gh:on','1');
   if(!GITM){ await gStart(true); } else { GDIR=(await gGet('dir:'+gKey()))||null; Object.keys(GCI).forEach(k=>delete GCI[k]); await gReread(); }
   gDraw(GDIR?'':'연결했습니다. 받기 · 올리기를 하려면 내 PC 작업 폴더를 연결하십시오.'); if(GDIR) gCheck();
