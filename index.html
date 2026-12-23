@@ -19,13 +19,13 @@
 body{background:var(--g0);color:var(--txt);font-family:var(--font);font-size:14px;line-height:1.5;letter-spacing:-.005em}
 button{font:inherit;cursor:pointer;border:0;background:none;color:inherit;letter-spacing:inherit}
 /* ── GNB ── */
-.top{position:sticky;top:0;z-index:80;background:var(--g100);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:16px;padding:0 20px 0 16px;height:var(--gnb);color:#fff}
+.vtop{position:sticky;top:0;z-index:80;background:var(--g100);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:16px;padding:0 20px 0 16px;height:var(--gnb);color:#fff}
 .hleft{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
 #dname{field-sizing:content;min-width:120px;max-width:100%;height:36px;padding:0 10px;border-radius:6px;border:1px solid transparent;background:none;color:#fff;font:700 18px var(--font);letter-spacing:-.02em;outline:none}
 #dname:hover{border-color:rgba(255,255,255,.4)}#dname:focus{border-color:#fff;background:rgba(255,255,255,.12)}
-.top button.sbtn,.top .xbtn,.top .dmode,.top .gbtn{height:32px;padding:0 12px;border-radius:6px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-weight:600;font-size:13px;white-space:nowrap}
-.top button.sbtn:hover,.top .xbtn:hover,.top .dmode:hover,.top .gbtn:hover{background:rgba(255,255,255,.24)}
-.top .dmode.on{background:var(--err);border-color:var(--err);color:#fff}
+.vtop button.sbtn,.vtop .xbtn,.vtop .dmode,.vtop .gbtn{height:32px;padding:0 12px;border-radius:6px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-weight:600;font-size:13px;white-space:nowrap}
+.vtop button.sbtn:hover,.vtop .xbtn:hover,.vtop .dmode:hover,.vtop .gbtn:hover{background:rgba(255,255,255,.24)}
+.vtop .dmode.on{background:var(--err);border-color:var(--err);color:#fff}
 .sbtn{display:none;flex:none}
 body:has(.nwrap.l-off) .sbtn.hl,body:has(.nwrap.r-off.des) .sbtn.hr{display:inline-block}
 .tools{flex:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
@@ -81,7 +81,7 @@ body.lrzing,body.lrzing *{cursor:col-resize!important;user-select:none}body.lrzi
 .lhead{display:flex;align-items:center;gap:6px;padding:20px 16px 12px}
 .lhead input{flex:1;min-width:0;height:34px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:var(--g0);color:var(--txt);font:inherit;font-size:13px;outline:none}
 .lhead input:focus{border-color:var(--p500)}.lhead input::placeholder{color:var(--g600)}
-.lhead .tg{position:static;flex:none;width:34px;height:34px}
+.lhead .vtg{position:static;flex:none;width:34px;height:34px}
 #nlist{flex:1;overflow:auto;padding:0 12px 12px}
 .lfoot{border-top:1px solid var(--line);padding:10px 16px 12px;font-size:12px;color:var(--mute);background:var(--g50)}
 .lfoot b{color:#f0b35a;font-weight:700}
@@ -94,12 +94,12 @@ body.lrzing,body.lrzing *{cursor:col-resize!important;user-select:none}body.lrzi
 .sh b{font:600 20px/28px var(--font);letter-spacing:-.02em;color:var(--txt)}.sh small{font-size:12px;color:var(--mute)}
 .sh .btns{display:flex;gap:6px;width:100%}
 .sh .btns button{font-size:12px;color:var(--sub);border:1px solid var(--line);border-radius:6px;padding:4px 10px;white-space:nowrap}
-.tg{position:absolute;top:20px;right:16px;width:30px;height:30px;border-radius:6px;border:1px solid var(--line);background:var(--g0);color:var(--g700);font-size:14px;line-height:1;z-index:2}
-.tg:hover{background:var(--g50);color:var(--txt)}
-.grp{display:flex;align-items:center;gap:6px;width:100%;text-align:left;height:32px;margin-top:10px;padding:0 8px;font-size:12px;font-weight:600;color:var(--mute)}
-.grp:first-child{margin-top:0}.grp:hover{color:var(--txt)}
-.grp i{font-style:normal;display:inline-block;width:10px;font-size:10px;transition:transform .15s}.grp.off i{transform:rotate(-90deg)}
-.grp small{margin-left:auto;font-weight:500;color:var(--g500)}
+.vtg{position:absolute;top:20px;right:16px;width:30px;height:30px;border-radius:6px;border:1px solid var(--line);background:var(--g0);color:var(--g700);font-size:14px;line-height:1;z-index:2}
+.vtg:hover{background:var(--g50);color:var(--txt)}
+.vgrp{display:flex;align-items:center;gap:6px;width:100%;text-align:left;height:32px;margin-top:10px;padding:0 8px;font-size:12px;font-weight:600;color:var(--mute)}
+.vgrp:first-child{margin-top:0}.vgrp:hover{color:var(--txt)}
+.vgrp i{font-style:normal;display:inline-block;width:10px;font-size:10px;transition:transform .15s}.vgrp.off i{transform:rotate(-90deg)}
+.vgrp small{margin-left:auto;font-weight:500;color:var(--g500)}
 .scr{display:flex;align-items:center;gap:10px;width:100%;height:36px;text-align:left;padding:0 10px;border-radius:8px;font-size:14px;color:var(--g800);font-weight:400}
 .scr .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .scr .sid{flex:none;width:38px;padding:0;background:none;color:var(--g600);font-weight:500}
@@ -119,17 +119,17 @@ body.lrzing,body.lrzing *{cursor:col-resize!important;user-select:none}body.lrzi
 .cbar:empty{display:none}
 .cc{display:flex;align-items:center;gap:8px;font-size:13px;position:relative}
 .cc .cl{color:var(--g700);font-weight:500;white-space:nowrap}
-.seg{display:inline-flex;gap:6px}
-.seg button{height:30px;padding:0 12px;border-radius:9999px;border:1px solid var(--line);background:var(--g0);font-size:13px;color:var(--g700);font-weight:500;white-space:nowrap}
-.seg button:hover{border-color:var(--g500);color:var(--txt)}.seg button.on{border-color:var(--p500);color:#fff;font-weight:600;background:var(--p500)}
+.vseg{display:inline-flex;gap:6px}
+.vseg button{height:30px;padding:0 12px;border-radius:9999px;border:1px solid var(--line);background:var(--g0);font-size:13px;color:var(--g700);font-weight:500;white-space:nowrap}
+.vseg button:hover{border-color:var(--g500);color:var(--txt)}.vseg button.on{border-color:var(--p500);color:#fff;font-weight:600;background:var(--p500)}
 .cc select{height:32px;padding:0 30px 0 12px;border-radius:6px;border:1px solid var(--line);background:var(--g0) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23a3acbd' fill='none' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center;color:var(--txt);font:inherit;font-size:13px;appearance:none;max-width:260px}
 .cc select:focus{outline:none;border-color:var(--p500)}
 .cc .wb{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:var(--g0);color:var(--txt);font-size:13px}
 .cc .wb b{color:var(--pt)}
 .wpop{display:none;position:absolute;top:38px;left:0;z-index:90;width:340px;padding:12px;border-radius:12px;background:var(--g0);border:1px solid var(--line);box-shadow:0 12px 32px rgba(34,34,34,.14)}
 .wpop.on{display:block}.wpop .wgr{margin-top:8px}
-.wpop .wt{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--sub)}
-.wpop .wt button{font-size:12px;color:var(--sub);text-decoration:underline}
+.wpop .vwt{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--sub)}
+.wpop .vwt button{font-size:12px;color:var(--sub);text-decoration:underline}
 .cbar .rst{margin-left:auto;font-size:12px;color:var(--mute);text-decoration:underline}.cbar .rst:hover{color:var(--txt)}
 /* 브라우저 헤더 */
 .bbar{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;background:#E6E9EF;border-bottom:1px solid #D3D8E1;color:#5F6980}
@@ -154,8 +154,8 @@ body.full .bbar{display:none}
 .sz .gl{font-size:13px;color:var(--sub);font-weight:600;margin:8px 0 6px}
 .sz .gl:first-child{margin-top:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{height:30px;padding:0 12px;border-radius:9999px;border:1px solid var(--line);background:var(--g0);color:var(--g700);font-size:13px;font-weight:500}
-.chip:hover{border-color:var(--g500)}.chip.on{border-color:var(--p500);color:#fff;background:var(--p500);font-weight:600}.chip.off.on{border-color:var(--g600);color:var(--g700)}
+.vchip{height:30px;padding:0 12px;border-radius:9999px;border:1px solid var(--line);background:var(--g0);color:var(--g700);font-size:13px;font-weight:500}
+.vchip:hover{border-color:var(--g500)}.vchip.on{border-color:var(--p500);color:#fff;background:var(--p500);font-weight:600}.vchip.off.on{border-color:var(--g600);color:var(--g700)}
 .wgr{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .wrow{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--g0);color:var(--txt);font-size:13px;font-weight:500;text-align:left}
 .wrow span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -203,7 +203,7 @@ body.dragging .dropov{display:flex}
 body.full .pmode{display:none}
 .fsx{display:none;position:fixed;bottom:24px;right:24px;z-index:100;height:40px;padding:0 16px;border-radius:9999px;background:rgba(34,34,34,.85);color:#fff;font-size:13.5px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .fsx small{color:var(--g500);margin-left:4px}.fsx:hover{background:var(--p500)}
-body.full .top,body.full .nlist,body.full .nside{display:none}
+body.full .vtop,body.full .nlist,body.full .nside{display:none}
 body.full .nwrap{grid-template-columns:minmax(0,1fr);padding:0}
 /* 12/23 Ray: 전체화면이면 맨 위 헤더(53px)가 없어지는데 케이스 줄이 그 아래 자리에 고정돼 화면 맨 위(앱 · 메인 헤더)를 덮던 문제 — 전체화면에서는 맨 위에 붙인다 */
 body.full .stk{top:0}
@@ -214,7 +214,7 @@ body.full .fsx{display:block}
 body.live button[onclick^="pickDir"] { display: none !important; }
 
 /* ═════ GitHub 연동 ═════ */
-.top .gbtn{display:inline-flex;align-items:center;gap:8px}
+.vtop .gbtn{display:inline-flex;align-items:center;gap:8px}
 .gbtn i{width:8px;height:8px;border-radius:4px;background:rgba(255,255,255,.55);flex:none}
 .gbtn.ok i{background:#5EE0A0}.gbtn.new i{background:#FFC857}.gbtn.up i{background:var(--g0)}.gbtn.err i{background:#FF8A8A}
 body.emb .gbtn{display:none}
@@ -309,8 +309,8 @@ body.git .ltools{display:none}
 .pvc{position:relative;overflow:hidden;background:#F4F6FA}
 .pvc.past{box-shadow:inset 0 0 0 4px var(--err)}
 .avm{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--sub)}.avm small{color:var(--mute)}.avm button{margin-left:auto;font-size:12.5px;color:var(--pt);font-weight:600}
-.pvc .pt{margin:0 auto;transform-origin:0 0;color:#1F2633;font-family:Pretendard,'Noto Sans KR',system-ui,sans-serif;font-size:16px;line-height:1.55;pointer-events:none}
-.pvc .pt a{color:inherit;text-decoration:none}
+.pvc > .pt{margin:0 auto;transform-origin:0 0;color:#1F2633;font-family:Pretendard,'Noto Sans KR',system-ui,sans-serif;font-size:16px;line-height:1.55;pointer-events:none}
+.pvc > .pt a{color:inherit;text-decoration:none}
 .avg .avl .lg{flex-wrap:wrap;row-gap:2px}.avg .avl .lg .lw{order:3;flex-basis:100%;padding-left:104px}
 .avbox{max-width:880px;margin:0 auto;background:var(--g0);border:1px solid var(--line);border-radius:14px;padding:26px 30px}
 .avh{display:flex;align-items:center;gap:10px}.avh b{font-size:20px;color:var(--txt);flex:1}.avh em{font-style:normal;font-size:15px;font-weight:700;color:var(--pt)}
@@ -374,33 +374,33 @@ body.git .ltools{display:none}
 .lfold button{padding:3px 6px;border-radius:5px;font-size:11.5px;color:var(--g600)}.lfold button:hover{color:var(--txt);background:var(--g200)}
 .lmode{display:none;align-items:center;justify-content:space-between;gap:8px;padding:0 16px 10px}
 body.git .lmode{display:flex}
-.lmode .seg button small{margin-left:5px;font-weight:700;opacity:.8}
+.lmode .vseg button small{margin-left:5px;font-weight:700;opacity:.8}
 .lmode .wbtn{flex:none;height:28px;padding:0 10px;border-radius:6px;background:var(--p500);color:#fff;font-size:12.5px;font-weight:700;white-space:nowrap}
 .lmode .wbtn.sec{background:none;border:1px solid var(--line);color:var(--sub)}.lmode .wbtn.sec:hover{color:var(--txt)}
 .scr .who{flex:none;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:600;color:#f0b35a}.scr .who.me{color:#5EE0A0}
-.grp .who{margin-left:6px;font-size:11px;font-weight:600;color:#f0b35a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vgrp .who{margin-left:6px;font-size:11px;font-weight:600;color:#f0b35a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wsh{display:flex;align-items:center;gap:8px;margin:2px 8px 4px;font-size:11px;font-weight:700;color:var(--g500)}
 /* 읽기 전용(12/23 Ray) — 고치는 버튼 숨김 */
 body.ro [onclick^="gLock("],body.ro [onclick^="gSetStat("],body.ro .stsel,body.ro .mkb,body.ro .mk i,body.ro .wbtns,body.ro [onclick^="wsSave("],body.ro [onclick^="wsDone("],body.ro [onclick^="wsRelease("],body.ro [onclick="gDoPush()"],body.ro .pchk,body.ro [onclick*="'edit')"]{display:none!important}
-.wgh{display:flex;align-items:center}.wgh .grp{flex:1;min-width:0}.wclr{flex:none;height:22px;margin-top:10px;padding:0 8px;border-radius:5px;font-size:11.5px;color:var(--mute)}.wclr:hover{background:var(--g300);color:var(--txt)}
+.wgh{display:flex;align-items:center}.wgh .vgrp{flex:1;min-width:0}.wclr{flex:none;height:22px;margin-top:10px;padding:0 8px;border-radius:5px;font-size:11.5px;color:var(--mute)}.wclr:hover{background:var(--g300);color:var(--txt)}
 .wbtns{display:flex;gap:6px;margin:0 2px 8px}.wbtns .wdone,.wbtns .wsave{flex:1;width:auto;margin:0}
 .wsave{height:32px;border-radius:6px;border:1px solid var(--line);background:none;color:var(--txt);font-size:12.5px;font-weight:700}.wsave:hover{border-color:var(--g500);background:var(--g50)}
 .avl .lg.sv .lv{color:var(--mute);font-weight:600}.pr.svn{font-size:12.5px;color:var(--sub)}.pr.svn b{color:var(--txt)}
 .wdone{display:block;width:calc(100% - 4px);margin:0 2px 8px;height:32px;border-radius:6px;border:1px solid #2E9E62;background:rgba(46,158,98,.12);color:#5EE0A0;font-size:12.5px;font-weight:700}.wdone:hover{background:#2E9E62;color:#fff}
 .wempty{margin:24px 12px;text-align:center;font-size:12.5px;color:var(--mute);line-height:1.7}
 .wempty button{margin-top:10px;height:32px;padding:0 14px;border-radius:6px;background:var(--p500);color:#fff;font-weight:700}
-.wt td.c{width:112px}.wt .seg button:disabled{opacity:.3;cursor:default}.wt tr.off .sid{opacity:.7}.wt .vw{color:var(--sub);font-weight:600}
-.wt td.n{width:64px;color:var(--mute);font-size:12px}.wt td.s{width:150px;font-size:12.5px}
-.wt tr.dis td{color:var(--g600)}.wt tr:not(.th):not(.dis){cursor:pointer}.wt tr:not(.th):not(.dis):hover td{background:var(--g50)}
-.wt .ov{color:#f0b35a;font-weight:600}.wt .me{color:#5EE0A0;font-weight:600}.wt .ad{color:var(--pt);font-weight:600}.wt .rm{color:var(--err);font-weight:600}
-.wt tr.gh td{padding-top:14px;font-weight:700;color:var(--txt);border-bottom:1px solid var(--g500)}
+.vwt td.c{width:112px}.vwt .vseg button:disabled{opacity:.3;cursor:default}.vwt tr.off .sid{opacity:.7}.vwt .vw{color:var(--sub);font-weight:600}
+.vwt td.n{width:64px;color:var(--mute);font-size:12px}.vwt td.s{width:150px;font-size:12.5px}
+.vwt tr.dis td{color:var(--g600)}.vwt tr:not(.th):not(.dis){cursor:pointer}.vwt tr:not(.th):not(.dis):hover td{background:var(--g50)}
+.vwt .ov{color:#f0b35a;font-weight:600}.vwt .me{color:#5EE0A0;font-weight:600}.vwt .ad{color:var(--pt);font-weight:600}.vwt .rm{color:var(--err);font-weight:600}
+.vwt tr.gh td{padding-top:14px;font-weight:700;color:var(--txt);border-bottom:1px solid var(--g500)}
 .scr.empty:not(:hover) .ast.idle{visibility:hidden}
 .pa .pr.ow{color:#f0b35a;font-weight:600;margin-top:6px}.pa label.pr.oc{cursor:pointer;padding-left:18px}.pa label.pr.oc input{accent-color:var(--p500)}.pa label.pr.dis{color:var(--mute);cursor:default}
 .pchk{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;color:var(--sub);cursor:pointer}.pchk input{accent-color:var(--p500)}
 /* 화면대장 · 묶음 리스트 */
 .ac{display:inline-block;font:700 11px/1 ui-monospace,Consolas,monospace;color:#f0b35a;background:var(--g300);padding:3px 6px;border-radius:4px}
-.grp .ac{margin-right:2px}.grp.warn{color:#f0b35a;cursor:default}.grp.warn i{transform:none}
-.grp.fixed{cursor:default}.grp.fixed:hover{color:var(--mute)}   /* 공통 코드 줄 — 접기 없음 */
+.vgrp .ac{margin-right:2px}.vgrp.warn{color:#f0b35a;cursor:default}.vgrp.warn i{transform:none}
+.vgrp.fixed{cursor:default}.vgrp.fixed:hover{color:var(--mute)}   /* 공통 코드 줄 — 접기 없음 */
 .scr .car{flex:none;width:12px;font-style:normal;font-size:10px;color:var(--g600);text-align:center;transition:transform .15s;cursor:pointer}
 .scr .car:hover{color:var(--txt)}.scr .car.off{transform:rotate(-90deg)}.scr .car.none{visibility:hidden}
 .scr.blk{padding-left:6px;gap:6px}.scr.blk .sid{margin-right:4px}
@@ -431,7 +431,7 @@ body.ro [onclick^="gLock("],body.ro [onclick^="gSetStat("],body.ro .stsel,body.r
 .gsep{margin:14px 8px 2px;font-size:11px;font-weight:700;color:var(--g500);letter-spacing:.04em}
 .gsep:first-child{margin-top:0}
 .ltab{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;font-size:13px;color:var(--sub)}
-.ltab .seg button small{margin-left:6px;font-weight:500;opacity:.75}
+.ltab .vseg button small{margin-left:6px;font-weight:500;opacity:.75}
 .ltab label{display:flex;align-items:center;gap:6px;cursor:pointer}.ltab input{accent-color:var(--p500)}
 .gt.la{table-layout:fixed}
 .gt.la tr.th td:nth-child(1){width:84px}.gt.la tr.th td:nth-child(2){width:230px}.gt.la tr.th td:nth-child(3){width:130px}
@@ -450,7 +450,7 @@ body.ro [onclick^="gLock("],body.ro [onclick^="gSetStat("],body.ro .stsel,body.r
 </style>
 </head>
 <body>
-<header class="top">
+<header class="vtop">
   <div class="hleft"><button class="sbtn hl" onclick="togSide('l')" title="화면 리스트 펼치기">» 화면 리스트</button><input id="dname" spellcheck="false" title="기획서 이름 — 눌러서 고치기. 「한 파일로 내보내기」 파일 이름이 됩니다">
     <span class="xwrap sbx"><button class="xbtn" onclick="togX(event)" title="고른 화면을 HTML 한 파일로 다운로드">한 파일로 내보내기 ▾</button><div class="xpop" id="xpop"></div></span></div>
   <div class="tools">
@@ -475,14 +475,14 @@ body.ro [onclick^="gLock("],body.ro [onclick^="gSetStat("],body.ro .stsel,body.r
 <div class="gmod" id="cbmod" onclick="if(event.target===this) this.classList.remove('on')"><div class="gbox lbox cbbox"><h3>기여<button onclick="$('#cbmod').classList.remove('on')" title="닫기">✕</button></h3><div id="cbbody"></div></div></div>
 <div class="nwrap" id="nwrap">
   <aside class="nlist">
-    <div class="lhead"><input id="lq" placeholder="화면ID · 이름 검색" spellcheck="false"><button class="tg" onclick="togSide('l')" title="접기">«</button></div>
+    <div class="lhead"><input id="lq" placeholder="화면ID · 이름 검색" spellcheck="false"><button class="vtg" onclick="togSide('l')" title="접기">«</button></div>
     <div class="lmode" id="lmode"></div>
     <div class="mkbar" id="mkbar" style="display:none"></div><div class="lfold" id="lfold"><button onclick="foldAll(0)" title="코드만 보기">전체 접기</button><button onclick="foldAll(1)" title="코드를 펼치고 영역 줄까지만">영역 접기</button><button onclick="foldAll(2)" title="화면까지 모두">모두 펼치기</button></div>
     <div id="nlist"></div>
     <div class="lfoot"><div id="fold"></div>
       <div class="ltools"><button class="loc" onclick="pickDir()" title="설계 폴더 연결 · 바꾸기">폴더 연결</button><button onclick="pickFiles()" title="화면ID 파일 추가 (끌어다 놓아도 됨)">파일 넣기</button><button onclick="reread()" title="다시 읽기 (F5)">다시 읽기</button><button id="clr" onclick="clearAll()" title="넣은 파일 비우기">비우기</button></div></div></aside>
   <div class="nstage"><div class="stk"><div class="cbar" id="ncase"></div><div class="bbar" id="bbar"></div></div><div id="nscreen"><div id="npt"></div></div><div id="ncmp"></div><div class="narea" id="narea"></div></div>
-  <aside class="nside"><button class="tg" onclick="togSide('r')" title="접기">»</button><div id="nside"></div></aside>
+  <aside class="nside"><button class="vtg" onclick="togSide('r')" title="접기">»</button><div id="nside"></div></aside>
 </div>
 
 <script>
@@ -1078,7 +1078,7 @@ function wsMode(m){
 function wsBar(){
   const el=$('#lmode'); if(!el) return; if(!GITM){ el.innerHTML=''; return; }
   const n=wsAll().length, ws=WSM==='ws';
-  el.innerHTML=`<span class="seg"><button class="${ws?'':'on'}" onclick="wsMode('all')">전체</button><button class="${ws?'on':''}" onclick="wsMode('ws')">작업장${n?`<small>${n}</small>`:''}</button></span>`
+  el.innerHTML=`<span class="vseg"><button class="${ws?'':'on'}" onclick="wsMode('all')">전체</button><button class="${ws?'on':''}" onclick="wsMode('ws')">작업장${n?`<small>${n}</small>`:''}</button></span>`
     + (ws ? `<button class="wbtn sec" onclick="wsOpen()" title="작업장에 영역 더하기 · 빼기">+ 추가</button>` : `<button class="wbtn" onclick="wsOpen()" title="고칠 영역 · 참고할 영역을 골라 작업장으로">수정 · 조회</button>`);
 }
 // 영역 여러 개를 커밋 하나로 작업 중 표시 · 풀기. 남이 작업 중인 영역은 건너뛴다
@@ -1129,14 +1129,14 @@ function wsDraw(){
     else if(a.dead) st='폐기된 영역';
     else if(a.gan) st='가안 — 수정 불가';
     if(vw && !mine.has(a.id)) st=(other?st+' · ':'')+'<span class="vw">조회</span>';
-    h+=`<tr class="${ed||vw?'':'off'}"><td class="c"><span class="seg"><button class="${ed?'on':''}" ${noEdit?'disabled':''} onclick="wsSet('${a.id}','edit')" title="${other?gEsc(lkName(l))+'님이 작업 중':a.gan?'가안 영역은 Ray 확정 뒤 수정':'작업 중으로 표시하고 고침'}">수정</button><button class="${vw?'on':''}" ${a.n?'':'disabled'} onclick="wsSet('${a.id}','view')" title="작업 중 표시 없이 참고로 봄">조회</button></span></td><td style="width:84px"><span class="sid">${a.id}</span></td><td>${hq(a.name)}${a.orphan?' <span class="gan">대장에 없음</span>':''}</td><td class="n">${a.n?'화면 '+a.n:'화면 없음'}</td><td class="s">${st}</td></tr>`;
+    h+=`<tr class="${ed||vw?'':'off'}"><td class="c"><span class="vseg"><button class="${ed?'on':''}" ${noEdit?'disabled':''} onclick="wsSet('${a.id}','edit')" title="${other?gEsc(lkName(l))+'님이 작업 중':a.gan?'가안 영역은 Ray 확정 뒤 수정':'작업 중으로 표시하고 고침'}">수정</button><button class="${vw?'on':''}" ${a.n?'':'disabled'} onclick="wsSet('${a.id}','view')" title="작업 중 표시 없이 참고로 봄">조회</button></span></td><td style="width:84px"><span class="sid">${a.id}</span></td><td>${hq(a.name)}${a.orphan?' <span class="gan">대장에 없음</span>':''}</td><td class="n">${a.n?'화면 '+a.n:'화면 없음'}</td><td class="s">${st}</td></tr>`;
   }
   const add=[...WSEL].filter(a=>!mine.has(a)), rm=[...mine].filter(a=>!WSEL.has(a)), needTok=(add.length||rm.length) && !(GH.tok&&GH.me);
   const sum=[WSEL.size?'수정 '+WSEL.size:'', WVIEW.size?'조회 '+WVIEW.size:''].filter(Boolean).join(' · ')||'고른 영역 없음';
   const wq=$('#wq'), qv=wq?wq.value:'';
   $('#wbox').innerHTML=`<h3>작업장 영역<button onclick="wsClose()" title="닫기">✕</button></h3>
     <div class="grow"><input class="gmsg" id="wq" placeholder="영역 · 이름 · 코드 검색" oninput="wsDraw()" spellcheck="false" value="${gEsc(qv)}"><label class="pchk" style="margin:0"><input type="checkbox" ${WALL?'checked':''} onchange="WALL=this.checked;wsDraw()">화면 없는 영역도</label></div>
-    <table class="gt wt">${h||'<tr><td class="gstat">찾는 영역이 없습니다.</td></tr>'}</table>
+    <table class="gt vwt">${h||'<tr><td class="gstat">찾는 영역이 없습니다.</td></tr>'}</table>
     <p class="gnote"><b>수정</b> = 다른 사람에게 작업 중으로 보이고, 올리기에서 「작업 끝내기」를 하면 빠집니다. <b>조회</b> = 참고용, 이 PC의 내 작업장에만 담깁니다.</p>
     <div class="grow" style="justify-content:flex-end"><span class="gnote" style="margin:0 auto 0 0">${sum}${add.length?' · 새로 작업 시작 '+add.join(' · '):''}${rm.length?' · 작업 중 풀기 '+rm.join(' · '):''}</span><button class="gb" onclick="wsClose()">닫기</button><button class="gb pri" onclick="wsGo()" ${needTok?'disabled':''}>작업장에 담기</button></div>
     ${needTok?'<p class="gnote">수정(작업 중 표시)하려면 GitHub 연동에서 토큰을 넣으십시오. 조회만은 토큰 없이 됩니다.</p>':''}`;
@@ -1799,7 +1799,7 @@ function drawWs(q, hit){
     }
     if(!h) return '';
     const so=q || loGet('ws:'+k)!==false;
-    const hd=`<button class="grp ${so?'':'off'}" onclick="togLo('ws:${k}',true)"><i>▾</i>${t}<small>${list.length}</small></button>`;
+    const hd=`<button class="vgrp ${so?'':'off'}" onclick="togLo('ws:${k}',true)"><i>▾</i>${t}<small>${list.length}</small></button>`;
     return (k==='view'?`<div class="wgh">${hd}<button class="wclr" onclick="wsClearView()" title="조회로 넣은 영역을 작업장에서 모두 뺍니다 (이 PC에서만)">비우기</button></div>`:hd)+(so?h:''); };   // 12/23 Ray: 조회 비우기
   return (mine.length?`<div class="wbtns"><button class="wsave" onclick="wsSave()" title="버전 번호 없이 GitHub에 올립니다. 작업 중 표시는 그대로 — 중간 저장">작업본 저장</button><button class="wdone" onclick="wsDone()" title="버전을 올려 GitHub에 올리고 작업 중 표시를 풉니다">작업 완료</button></div>`:'')+(sec('edit', '수정', mine)+sec('view', '조회', view)) || '<div class="lempty">찾는 화면이 없습니다.</div>';
 }
@@ -1822,9 +1822,9 @@ function drawTree(q, hit){
     if(!scs.length) continue;   // 화면 파일이 없는 영역은 리스트에서 숨김 (화면대장에서 봄)
     if((a.group||'')!==lastG){ lastG=a.group||''; if(lastG) h+=`<div class="gsep">${hq(lastG)}</div>`; }
     // 12/23 Ray: 공통(W · P)은 접지 않고 늘 펼침 — 접기 · 작업자 · 화면 수 없이 코드 이름만. 앱은 그대로
-    if(lastG==='공통'){ h+=`<div class="grp fixed" title="${hq(a.code+(a.mean?' ('+a.mean+')':'')+' '+(a.name||''))}"><span class="ac">${hq(a.code)}</span>${hq(a.name||'')}${ganB(a)}</div>`; }
+    if(lastG==='공통'){ h+=`<div class="vgrp fixed" title="${hq(a.code+(a.mean?' ('+a.mean+')':'')+' '+(a.name||''))}"><span class="ac">${hq(a.code)}</span>${hq(a.name||'')}${ganB(a)}</div>`; }
     const ad=acode(curB)===a.code, av=loGet('a:'+a.code), ao=lastG==='공통' || (av===undefined?ad:av);
-    if(lastG!=='공통')     h+=`<button class="grp ${ao?'':'off'}" onclick="togLo('a:${a.code}',${ad})" title="${hq(a.code+(a.mean?' ('+a.mean+')':'')+' '+(a.name||'')+(a.cnts?' · '+a.cnts:''))}"><i>▾</i><span class="ac">${hq(a.code)}</span>${hq(a.name||'')}${ganB(a)}${whoIn(a.code)}<small>${scs.length}</small></button>`;
+    if(lastG!=='공통')     h+=`<button class="vgrp ${ao?'':'off'}" onclick="togLo('a:${a.code}',${ad})" title="${hq(a.code+(a.mean?' ('+a.mean+')':'')+' '+(a.name||'')+(a.cnts?' · '+a.cnts:''))}"><i>▾</i><span class="ac">${hq(a.code)}</span>${hq(a.name||'')}${ganB(a)}${whoIn(a.code)}<small>${scs.length}</small></button>`;
     if(!ao) continue;
     for(const b of blocks.filter(b=>acode(b.id)===a.code)){
       const kids=SCREENS.filter(x=>blk(x.id)===b.id); if(!kids.length) continue;
@@ -1834,7 +1834,7 @@ function drawTree(q, hit){
     }
   }
   const orphan=SCREENS.filter(x=>!bset.has(blk(x.id)));
-  if(orphan.length){ h+=`<div class="grp warn" title="화면대장에 등록되지 않은 백 단위입니다"><i>!</i>대장에 없음<small>${orphan.length}</small></div>`; for(const x of orphan) h+=rowHtml(x, x.parent?'kid':''); }
+  if(orphan.length){ h+=`<div class="vgrp warn" title="화면대장에 등록되지 않은 백 단위입니다"><i>!</i>대장에 없음<small>${orphan.length}</small></div>`; for(const x of orphan) h+=rowHtml(x, x.parent?'kid':''); }
   return h;
 }
 function drawList(){
@@ -1845,7 +1845,7 @@ function drawList(){
   else if(LEDGER) rows=drawTree(q, hit);
   else for(const s of SCREENS.filter(hit)){
     if(s.group && s.group!==last){ const n=SCREENS.filter(x=>x.group===s.group).length;
-      rows+=`<button class="grp ${GF[s.group]?'off':''}" data-g="${hq(s.group)}" onclick="togGrp(this.dataset.g)"><i>▾</i>${hq(s.group)}<small>${n}</small></button>`; }
+      rows+=`<button class="vgrp ${GF[s.group]?'off':''}" data-g="${hq(s.group)}" onclick="togGrp(this.dataset.g)"><i>▾</i>${hq(s.group)}<small>${n}</small></button>`; }
     last=s.group;
     if(s.group && GF[s.group] && s.id!==CUR && !q) continue;
     rows+=rowHtml(s);
@@ -1864,7 +1864,7 @@ function drawList(){
 }
 function globBlock(){
   const gd=gDefs(baseOf(scr(CUR))); if(!gd.length) return '';
-  return `<div class="sz glob">${gd.map(g=>`<div class="gl">${g.name}</div><div class="chips">${g.opts.map(o=>`<button class="chip ${G[g.k]===o?'on':''}" onclick="setG('${g.k}','${o}')">${o}</button>`).join('')}</div>`).join('')}</div>`;
+  return `<div class="sz glob">${gd.map(g=>`<div class="gl">${g.name}</div><div class="chips">${g.opts.map(o=>`<button class="vchip ${G[g.k]===o?'on':''}" onclick="setG('${g.k}','${o}')">${o}</button>`).join('')}</div>`).join('')}</div>`;
 }
 let WOPEN=false;
 function togW(e){ e.stopPropagation(); WOPEN=!WOPEN; drawCaseBar(); }
@@ -1873,7 +1873,7 @@ function ctl(label, opts, cur, js){   // js(i | 'this.selectedIndex') → 실행
   const short = opts.length<=4 && opts.join('').length<=24;
   const full=label; label=String(label).replace(/\s*\(.*\)\s*$/,'');
   return short
-    ? `<div class="cc" title="${hq(full)}"><span class="cl">${label}</span><span class="seg">${opts.map((o,i)=>`<button class="${i===cur?'on':''}" onclick="${js(i)}">${o}</button>`).join('')}</span></div>`
+    ? `<div class="cc" title="${hq(full)}"><span class="cl">${label}</span><span class="vseg">${opts.map((o,i)=>`<button class="${i===cur?'on':''}" onclick="${js(i)}">${o}</button>`).join('')}</span></div>`
     : `<div class="cc" title="${hq(full)}"><span class="cl">${label}</span><select onchange="${js('this.selectedIndex')}">${opts.map((o,i)=>`<option ${i===cur?'selected':''}>${hq(o)}</option>`).join('')}</select></div>`;
 }
 function drawCaseBar(){
@@ -1884,7 +1884,7 @@ function drawCaseBar(){
     const zs=s.zones||[], ws=zs.filter(z=>z.w), cs=zs.filter(z=>!z.w && z.cases.length>1);
     for(const z of cs) out.push(ctl(z.name, z.cases.map(c=>c[0]), zIdx(s.id,z), i=>`setZ('${z.z}',${i})`));
     if(ws.length){ const on=ws.filter(z=>zIdx(s.id,z)===0).length;
-      out.push(`<div class="cc"><button class="wb" onclick="togW(event)">${s.wTitle||CFG.wTitle||'위젯'} <b>${on}</b> / ${ws.length} ▾</button><div class="wpop ${WOPEN?'on':''}"><div class="wt"><span>켜고 끄기</span><button onclick="allOff()">전체 OFF</button></div><div class="wgr">${ws.map(z=>`<button class="wrow" onclick="setZ('${z.z}',${zIdx(s.id,z)===0?1:0})"><span>${z.name}</span><i class="sw ${zIdx(s.id,z)===0?'on':''}"></i></button>`).join('')}</div></div></div>`); }
+      out.push(`<div class="cc"><button class="wb" onclick="togW(event)">${s.wTitle||CFG.wTitle||'위젯'} <b>${on}</b> / ${ws.length} ▾</button><div class="wpop ${WOPEN?'on':''}"><div class="vwt"><span>켜고 끄기</span><button onclick="allOff()">전체 OFF</button></div><div class="wgr">${ws.map(z=>`<button class="wrow" onclick="setZ('${z.z}',${zIdx(s.id,z)===0?1:0})"><span>${z.name}</span><i class="sw ${zIdx(s.id,z)===0?'on':''}"></i></button>`).join('')}</div></div></div>`); }
     if(zs.some(z=>zIdx(s.id,z)>0)) out.push('<button class="rst" onclick="resetZ()">기본값으로</button>');
   }
   $('#ncase').innerHTML = out.join('');
@@ -1893,10 +1893,10 @@ function setGi(k,i){ const g=gDefs(baseOf(scr(CUR))).find(x=>x.k===k); if(g) set
 function drawCases(){
   const s=scr(CUR);
   if(s.parent) return `<div class="sh"><b>${s.id} · ${s.name||''}</b></div>${globBlock()}
-    <div class="sz"><h5>이 화면 케이스<span>${s.cases.length}개</span></h5><div class="chips">${s.cases.map((c,i)=>`<button class="chip ${pIdx(s)===i?'on':''}" onclick="setP(${i})">${c[0]}</button>`).join('')}</div></div>`;
+    <div class="sz"><h5>이 화면 케이스<span>${s.cases.length}개</span></h5><div class="chips">${s.cases.map((c,i)=>`<button class="vchip ${pIdx(s)===i?'on':''}" onclick="setP(${i})">${c[0]}</button>`).join('')}</div></div>`;
   const zs=s.zones||[], ws=zs.filter(z=>z.w), cs=zs.filter(z=>!z.w && z.cases.length>1);
   return `<div class="sh"><b>영역별 케이스</b><div class="btns">${ws.length?'<button onclick="allOff()">위젯 전체 OFF</button>':''}<button onclick="resetZ()">모두 기본으로</button></div></div>${globBlock()}
-    ${cs.map(z=>`<div class="sz"><h5>${z.name}<span>${z.fixed?'고정':z.cases.length+'개'}</span></h5><div class="chips">${z.cases.map((c,i)=>`<button class="chip ${zIdx(s.id,z)===i?'on':''} ${c[0]==='OFF'?'off':''}" onclick="setZ('${z.z}',${i})">${c[0]}</button>`).join('')}</div></div>`).join('')}
+    ${cs.map(z=>`<div class="sz"><h5>${z.name}<span>${z.fixed?'고정':z.cases.length+'개'}</span></h5><div class="chips">${z.cases.map((c,i)=>`<button class="vchip ${zIdx(s.id,z)===i?'on':''} ${c[0]==='OFF'?'off':''}" onclick="setZ('${z.z}',${i})">${c[0]}</button>`).join('')}</div></div>`).join('')}
     ${ws.length?`<div class="sz"><h5>${s.wTitle||CFG.wTitle||'위젯 ON / OFF'}<span>${ws.filter(z=>zIdx(s.id,z)===0).length} / ${ws.length} 켜짐</span></h5><div class="wgr">${ws.map(z=>`<button class="wrow" onclick="setZ('${z.z}',${zIdx(s.id,z)===0?1:0})"><span>${z.name}</span><i class="sw ${zIdx(s.id,z)===0?'on':''}"></i></button>`).join('')}</div></div>`:''}`;
 }
 function drawDesc(){
@@ -1993,7 +1993,7 @@ function lgDraw(){
   const q=($('#lq2').value||'').trim().toLowerCase(), blocks=[...(LEDGER.blocks||[])].sort((a,b)=>a.id.localeCompare(b.id)), bset=new Set(blocks.map(b=>b.id));
   const areas=LEDGER.areas||[], groups=[...new Set(areas.map(a=>a.group||'기타'))];
   const tabs=['전체',...groups].map(t=>`<button class="${LGT===t?'on':''}" onclick="lgTab('${t}')">${t}<small>${t==='전체'?areas.length:areas.filter(a=>(a.group||'기타')===t).length}</small></button>`).join('');
-  let h=`<div class="ltab"><span class="seg">${tabs}</span><span class="lfr"><span class="seg">${['전체','확정','가안'].map(t=>`<button class="${LGF===t?'on':''}" onclick="lgFix('${t}')">${t}</button>`).join('')}</span><label><input type="checkbox" ${LGS?'checked':''} onchange="LGS=this.checked;lgDraw()"> 화면 있는 것만</label><span class="lall"><button onclick="lgAll(1)">모두 펼치기</button><button onclick="lgAll(0)">모두 접기</button></span></span></div>`;
+  let h=`<div class="ltab"><span class="vseg">${tabs}</span><span class="lfr"><span class="vseg">${['전체','확정','가안'].map(t=>`<button class="${LGF===t?'on':''}" onclick="lgFix('${t}')">${t}</button>`).join('')}</span><label><input type="checkbox" ${LGS?'checked':''} onchange="LGS=this.checked;lgDraw()"> 화면 있는 것만</label><span class="lall"><button onclick="lgAll(1)">모두 펼치기</button><button onclick="lgAll(0)">모두 접기</button></span></span></div>`;
   for(const g of groups){
     if(LGT!=='전체' && LGT!==g) continue;
     let rows='';
