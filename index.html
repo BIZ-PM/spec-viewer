@@ -409,6 +409,8 @@ body.ro [onclick^="gLock("],body.ro [onclick^="gSetStat("],body.ro .stsel,body.r
 .scr.empty{color:var(--g600)}
 .scr .cnt{flex:none;font-size:11px;color:var(--g600)}
 .lbox{width:860px}
+.cbbox{width:980px}.cbsel{height:32px;padding:0 10px;border-radius:6px;border:1px solid var(--line);background:var(--g100);color:var(--txt);font:inherit;font-size:13px}
+.cbt td small{display:block;margin-top:2px;color:var(--mute);font-size:11.5px;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cbt .stb{margin:1px 0}
 .gt.lt tr.th td{color:var(--mute);font-weight:500;font-size:12px}
 .gt.lt{table-layout:fixed}.gt.lt td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gt.lt td.ids{white-space:normal}
 .gt.lt tr.th td:nth-child(1){width:80px}.gt.lt tr.th td:nth-child(3){width:80px}.gt.lt tr.th td:nth-child(4){width:90px}.gt.lt tr.th td:nth-child(5){width:70px}.gt.lt tr.th td:nth-child(6){width:180px}
@@ -455,6 +457,7 @@ body.ro [onclick^="gLock("],body.ro [onclick^="gSetStat("],body.ro .stsel,body.r
   <div class="tools">
     <button class="dmode" onclick="dgView()" title="디자인 가이드 — 모든 화면 기획의 기준">디자인 가이드</button>
     <button class="dmode" onclick="lgView()" title="화면ID 관리대장 (조회)">화면대장</button>
+    <button class="dmode" id="cbbtn" style="display:none" onclick="cbView()" title="팀원별 기여 — Ray만 보임">기여</button>
     <button class="gbtn" id="gbtn" onclick="gOpen()" title="GitHub 저장소와 받기 · 올리기"><i></i><span>GitHub 연결</span></button>
     <button class="dmode" id="dbtn" onclick="togDesign()">설계</button>
     <button class="dmode" onclick="togFull()" title="전체화면 (F · Esc)">⛶ 전체화면</button>
@@ -470,6 +473,7 @@ body.ro [onclick^="gLock("],body.ro [onclick^="gSetStat("],body.ro .stsel,body.r
 <div class="gmod dgmod" id="dgmod" onclick="if(event.target===this) dgClose()"><div class="dgbox"><div class="dgh"><b>디자인 가이드</b><small id="dgsrc"></small><button class="gb" onclick="dgWin()">새 창으로</button><button class="dgx" onclick="dgClose()" title="닫기">✕</button></div><iframe id="dgfr" title="디자인 가이드"></iframe></div></div>
 <div class="gmod" id="lmod" onclick="if(event.target===this) lgClose()"><div class="gbox lbox"><h3>화면대장<button onclick="lgClose()" title="닫기">✕</button></h3>
   <div class="grow"><input class="gmsg" id="lq2" placeholder="화면ID · 이름 · 담당 · 업무코드 검색" oninput="lgDraw()" spellcheck="false"></div><div id="lgbody"></div></div></div>
+<div class="gmod" id="cbmod" onclick="if(event.target===this) this.classList.remove('on')"><div class="gbox lbox cbbox"><h3>기여<button onclick="$('#cbmod').classList.remove('on')" title="닫기">✕</button></h3><div id="cbbody"></div></div></div>
 <div class="nwrap" id="nwrap">
   <aside class="nlist">
     <div class="lhead"><input id="lq" placeholder="화면ID · 이름 검색" spellcheck="false"><button class="tg" onclick="togSide('l')" title="접기">«</button></div>
@@ -652,6 +656,7 @@ function gChip(){
     else { c='ok'; t='GitHub · 최신'; }
   }
   if(GITM && GRO) t+=' · 읽기 전용';
+  { const cb=$('#cbbtn'); if(cb) cb.style.display = GITM && GH.me && meId()===LG_OWNER ? '' : 'none'; }   // 기여 = Ray만
   b.className='gbtn '+c; b.querySelector('span').textContent=t;
 }
 
@@ -851,6 +856,51 @@ async function cmpDraw(){
   }));
 }
 addEventListener('resize', ()=>{ if(CMP && !AREAV) for(const side of ['L','R']){ const box=$('#cmp'+side+' .cmpv'), d=box&&box.querySelector('.cpt'); if(d){ const z=Math.min(1, box.clientWidth/parseFloat(d.style.width)); d.style.transform=`scale(${z})`; box.style.height=Math.ceil(d.offsetHeight*z)+'px'; } } });
+/* ── 기여 (12/23 Ray — Ray만 · 항목별 · 개편별) ──
+   커밋 수 · 줄 수는 쓰지 않는다. ① 화면: 처음 만든 사람 = 만든 화면, 그 뒤에 고친 사람 = 고친 화면(화면 하나는 한 번만 센다)
+   ② 무게: 만든 화면의 케이스 수 · 설명 항목 수(지금 화면 파일 기준) ③ 진행: 영역을 버전 · 저장으로 올린 사람별로 그 영역의 지금 상태
+   개편(마크)을 고르면 그 마크가 달린 영역만, 그 버전까지의 커밋만 센다. 작업 중 표시 · 상태 · 마크 커밋과 12/22 기준 시작 커밋은 뺀다 */
+let CBM='';
+async function cbCommit(c){
+  const k='cm:'+c.sha; let x=await Promise.race([gGet(k), new Promise(r=>setTimeout(()=>r(null),800))]); if(x) return x;   // 저장소(IndexedDB)가 늦으면 기다리지 않고 GitHub에서
+  const r=await gh(R('/commits/'+c.sha));
+  x={sha:c.sha, who:(c.author&&c.author.login)||c.commit.author.name, date:c.commit.author.date, msg:(c.commit.message||'').split('\n')[0], files:(r.files||[]).map(f=>({p:f.filename, st:f.status}))};
+  gPut(k,x); return x;
+}
+const cbW = s => { if(!s) return {c:0, d:0}; const c=(s.zones||[]).reduce((n,z)=>n+((z.cases||[]).length||0),0)+((s.cases||[]).length||0)+((s.globals||[]).reduce((n,g)=>n+((g.opts||[]).length||0),0)); return {c, d:(s.desc||[]).length}; };
+async function cbView(){ if(!(GITM && meId()===LG_OWNER)) return; $('#cbmod').classList.add('on'); cbDraw(); }
+async function cbDraw(){
+  const el=$('#cbbody'); el.innerHTML='<p class="gstat">불러오는 중…</p>';
+  try{
+    if(!GALL.length){ GHB=''; await gHist(); }
+    const pre=gPre(), root=GROOT&&GROOT.sha, isScr=p=>p.startsWith(pre) && /\.js$/i.test(p) && !/(^|\/)_/.test(p.slice(pre.length)) && !!areaOfFile(p);
+    const list=GALL.filter(c=>c.sha!==root && (c.parents||[]).length && !/^(작업 (시작|끝|가져오기)|상태 |마크)/.test((c.commit.message||'').split('\n')[0]));
+    const cs=(await pool(list, 4, cbCommit)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+    // 개편 범위
+    const set=CBM && GMARK.marks[CBM], cut={};
+    if(set) for(const [a,x] of Object.entries(set)){ const c=GALL.find(c=>c.sha===x.sha); cut[a]=c?c.commit.author.date:(x.sha===root?'':'9999'); }
+    const inR=(p,d)=>!set || (areaOfFile(p) in cut && String(d)<=cut[areaOfFile(p)]);
+    // ① ② 화면
+    // 12/22 기준 시작 때 이미 있던 화면은 만든 사람을 알 수 없다 → 그 뒤에 고친 사람은 모두 「고친 화면」
+    const base=root?await gTree(root).catch(()=>({})):{}; const scrs={}; for(const p of Object.keys(base)) if(isScr(p)) scrs[p]={by:'', ed:new Set(), gone:false, old:true};
+    for(const c of cs) for(const f of c.files){ if(!isScr(f.p) || !inR(f.p,c.date)) continue; const x=scrs[f.p]=scrs[f.p]||{by:null, ed:new Set(), gone:false}; if(x.by===null) x.by=c.who; else if(c.who!==x.by) x.ed.add(c.who); if(f.st==='removed') x.gone=true; else if(f.st==='added') x.gone=false; }
+    // ③ 영역
+    const ar={}; for(const c of cs){ for(const m of c.msg.matchAll(/\[([A-Z]{1,2}\d00) (v[\d.]+|저장)\]/g)){ const a=m[1]; if(set && !(a in cut && String(c.date)<=cut[a])) continue; (ar[a]=ar[a]||new Set()).add(c.who); } }
+    const P={}, g=w=>P[w]=P[w]||{st:{}, mk:[], mc:0, md:0, ed:[]};
+    for(const [p,x] of Object.entries(scrs)){ if(x.gone) continue; const id=scrOf(p); if(x.by){ const w=cbW(scr(id)), o=g(x.by); o.mk.push(id); o.mc+=w.c; o.md+=w.d; } for(const e of x.ed) g(e).ed.push(id); }
+    for(const [a,ws] of Object.entries(ar)) for(const w of ws){ const s=stOf(a); g(w).st[s]=(g(w).st[s]||0)+1; }
+    const who=Object.keys(P).sort((a,b)=>P[b].mk.length-P[a].mk.length);
+    const opts=['', ...mkNames()].map(m=>`<option value="${gEsc(m)}" ${m===CBM?'selected':''}>${m?'개편 — '+gEsc(m):'전체 (12/22 기준 시작 이후)'}</option>`).join('');
+    const stc=o=>STS.filter(s=>o.st[s]).map(s=>`<span class="stb ${stCls(s)}">${s} ${o.st[s]}</span>`).join(' ')||'-';
+    const ids=a=>a.length?`<small title="${gEsc(a.sort().join(' · '))}">${gEsc(a.sort().join(' · '))}</small>`:'';
+    el.innerHTML=`<div class="grow"><select class="cbsel" onchange="CBM=this.value;cbDraw()">${opts}</select></div>
+      <div class="gsec"><h4>팀원별</h4><table class="gt cbt"><tr class="th"><td>팀원</td><td title="버전 · 작업본 저장으로 올린 영역의 지금 상태">영역</td><td title="그 화면을 처음 올린 사람. 12/22 기준 시작 때 이미 있던 화면은 고친 화면으로만 셈">만든 화면</td><td title="만든 화면의 케이스 수 합(지금 파일 기준)">케이스</td><td title="만든 화면의 설명 항목 수 합(지금 파일 기준)">설명</td><td title="남이 만든 화면을 고쳐 올린 것 · 화면마다 한 번">고친 화면</td></tr>
+      ${who.map(w=>{ const o=P[w]; return `<tr><td><b>${gEsc(w)}</b></td><td>${stc(o)}</td><td>${o.mk.length} ${ids(o.mk)}</td><td>${o.mc}</td><td>${o.md}</td><td>${o.ed.length} ${ids(o.ed)}</td></tr>`; }).join('')||'<tr><td colspan="6" class="gstat">아직 없습니다</td></tr>'}</table>
+      </div>
+      <div class="gsec"><h4>영역별</h4><table class="gt cbt"><tr class="th"><td>영역</td><td>이름</td><td>지금 상태</td><td>올린 사람</td></tr>
+      ${Object.keys(ar).sort(areaSort).map(a=>`<tr><td><span class="sid">${a}</span></td><td>${gEsc(blkName(a)||'')}</td><td>${stBadge(a)}</td><td>${[...ar[a]].map(gEsc).join(' · ')}</td></tr>`).join('')||'<tr><td colspan="4" class="gstat">아직 없습니다</td></tr>'}</table></div>`;
+  }catch(e){ el.innerHTML=`<p class="gstat">불러오지 못했습니다: ${gEsc(e.message)}</p>`; }
+}
 function mkBar(){
   const el=$('#mkbar'); if(!el) return; const ns=mkNames();
   if(!GITM || !ns.length){ el.innerHTML=''; el.style.display='none'; return; }
@@ -892,7 +942,7 @@ async function gHist(){
   try{ const head=await gHead(); if(head===GHB && GHIST) return;
     const out=[]; for(let pg=1;pg<=3;pg++){ const r=await gh(R('/commits?sha='+encodeURIComponent(GH.cfg.branch)+'&per_page=100&page='+pg)); out.push(...r); if(r.length<100) break; }
     GHIST=out.map(hParse).filter(h=>Object.keys(h.tags).length||h.also.length||h.saves.length); GHB=head;
-    GLKLOG=out.flatMap(lkParse); await gStats(); await gMarks();
+    GLKLOG=out.flatMap(lkParse); GALL=out; await gStats(); await gMarks();
     const root=out[out.length-1]; GROOT=null;
     if(root && !(root.parents||[]).length){ try{ const t=await gTree(root.sha); GROOT={...hParse(root), areas:new Set(Object.keys(t).map(areaOfFile).filter(Boolean))}; }catch(e){} } }
   catch(e){ return; }
@@ -1167,7 +1217,7 @@ async function gInfo(){
 }
 
 /* ── 연동 창 ── */
-let GSAVE=false, GRO=false;   // GRO = 읽기 전용(저장소 Read 권한)   // 12/23 Ray: 작업본 저장 모드 — 버전 없이 올리고 작업 중 표시는 그대로
+let GSAVE=false, GRO=false, GALL=[];   // GALL = 최근 커밋 전부(기여 계산용)   // GRO = 읽기 전용(저장소 Read 권한)   // 12/23 Ray: 작업본 저장 모드 — 버전 없이 올리고 작업 중 표시는 그대로
 function gOpen(save){ GSAVE=save===true; $('#gmod').classList.add('on'); gDraw(); if(GITM && GDIR) gCheck(); }
 function gClose(){ $('#gmod').classList.remove('on'); }
 function gDraw(msg){
