@@ -230,7 +230,8 @@ body.git .ltools{display:none}
 .ginfo span{overflow:hidden;text-overflow:ellipsis}
 .bbar .ginfo button{width:auto;height:26px;padding:0 10px;border-radius:6px;border:1px solid #C5CBD6;font-size:12px;font-weight:600;background:#fff;color:#1F2633}
 .ginfo .lkon{color:#C9281F;font-weight:600}.ginfo .mod{color:#2F55D4;font-weight:600}
-.scr .lk{flex:none;width:7px;height:7px;border-radius:4px;background:#F59E0B}.scr .lk.me{background:#5EE0A0}
+.scr .lk{flex:none;width:7px;height:7px;border-radius:4px;background:#F59E0B}
+.scr .mdot{flex:none;width:6px;height:6px;border-radius:3px;background:#6EA8FF;margin-left:-4px}   /* 12/23 Ray: 고쳤는데 아직 올리지 않은 화면 */.scr .lk.me{background:#5EE0A0}
 /* ── 영역(코드 + 백 단위, D100 = D100~D199) — 작업 중 · 버전 · 함께 수정. 영역 줄 오른쪽 칩 → 영역 창 ── */
 .ast{flex:none;display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 7px;border-radius:5px;font-size:11px;font-weight:600;color:var(--g600);white-space:nowrap;cursor:pointer}
 .ast:hover{background:var(--g300);color:var(--txt)}
@@ -504,8 +505,12 @@ async function gStatus(){
   }
   rows.sort((a,b)=>a.p.localeCompare(b.p,'ko',{numeric:true}));
   await gSetBase(base);
-  return (GST={head, rows, base});
+  GST={head, rows, base}; if(typeof STARTED!=='undefined' && STARTED) drawList();   // 화면 리스트의 「올리지 않은 수정」 점 갱신
+  return GST;
 }
+// 이 화면 파일을 고쳤는데 아직 올리지 않았는지(새 파일 · 둘 다 고침 포함) — 화면 리스트 점 · 브라우저 헤더 표시
+const gMod = s => { if(!GITM || !GDIR || !GST || !s || !s.file) return false; const r=GST.rows.find(x=>x.p===gPre()+s.file); return !!r && (r.k==='put'||r.k==='new'||r.k==='cf'); };
+const MDOT = '<i class="mdot" title="고쳤는데 아직 올리지 않았습니다"></i>';
 const gGetRows = st => st.rows.filter(x=>x.k==='get'||x.k==='del-remote'||(x.k==='cf'&&GCF[x.p]==='theirs'));
 const gPutRows = st => st.rows.filter(x=>x.k==='put'||x.k==='new'||x.k==='del-mine'||(x.k==='cf'&&GCF[x.p]==='mine'));
 async function gPull(){
@@ -1415,7 +1420,7 @@ $('#lq').addEventListener('keydown', e=>{ if(e.key==='Escape'){ e.target.value='
   if(e.key==='Enter'){ const b=$('#nlist .scr'); if(b) b.click(); } });
 // 영역 첫 화면(D100 · AP200) 줄 = 영역 줄 → 오른쪽에 영역 칩. 같은 영역 나머지 화면은 작업 중이면 작업자 이름 (초록 「나」 = 내 작업)
 function rowHtml(s, cls, car, n){ const a=blk(s.id), head=s.id===a && cls!=='kid', lk=GITM && lockOf(a), mine=lk && lk.who===meId();
-  return `<button class="scr ${s.id===CUR&&!AREAV?'on':''} ${cls||(s.parent?'sub':'')}" onclick="go('${s.id}')" title="${hq(s.id+' '+(s.name||'')+(lk?' · '+a+' 영역 작업 중: '+lkName(lk):''))}">${car||''}<span class="sid">${s.id}</span><span class="nm">${s.name||''}</span>${n?'<small class="cnt">'+n+'</small>':''}${head?arChip(a):lk&&!(WSM==='ws'&&mine)?`<small class="who ${mine?'me':''}">${mine?'나':hq(lkName(lk))}</small>`:''}</button>`; }
+  return `<button class="scr ${s.id===CUR&&!AREAV?'on':''} ${cls||(s.parent?'sub':'')}" onclick="go('${s.id}')" title="${hq(s.id+' '+(s.name||'')+(lk?' · '+a+' 영역 작업 중: '+lkName(lk):''))}">${car||''}<span class="sid">${s.id}</span><span class="nm">${s.name||''}</span>${gMod(s)?MDOT:''}${n?'<small class="cnt">'+n+'</small>':''}${head?arChip(a):lk&&!(WSM==='ws'&&mine)?`<small class="who ${mine?'me':''}">${mine?'나':hq(lkName(lk))}</small>`:''}</button>`; }
 function kidsTree(kids){
   const ids=new Set(kids.map(x=>x.id)), dep={}, out=[...kids].sort((x,y)=>x.id.localeCompare(y.id));
   for(const x of out){ const m=String(x.id).match(/^([A-Z]+\d)(\d)(\d)$/); if(!m){ dep[x.id]=1; continue; }
@@ -1425,7 +1430,7 @@ function kidsTree(kids){
 }
 // 영역 줄 — 누르면 가운데에 영역 개요. ▾ = 접기 · 펼치기. 그 아래 화면 줄(X00 포함)
 function arRow(a, name, n, open, tog, cls){
-  return `<div class="scr blk arow ${AREAV===a?'on':''} ${cls||''}" onclick="arView('${a}')" title="${hq(a+' '+(name||''))} — 영역 개요"><i class="car ${open?'':'off'}" onclick="event.stopPropagation();${tog}">▾</i><span class="sid">${a}</span><span class="nm">${hq(name||'')}</span>${n?'<small class="cnt">'+n+'</small>':''}${arChip(a)}</div>`; }
+  return `<div class="scr blk arow ${AREAV===a?'on':''} ${cls||''}" onclick="arView('${a}')" title="${hq(a+' '+(name||''))} — 영역 개요"><i class="car ${open?'':'off'}" onclick="event.stopPropagation();${tog}">▾</i><span class="sid">${a}</span><span class="nm">${hq(name||'')}</span>${SCREENS.some(x=>blk(x.id)===a && gMod(x))?MDOT:''}${n?'<small class="cnt">'+n+'</small>':''}${arChip(a)}</div>`; }
 // 코드 묶음 제목 옆: 그 코드 안에서 작업 중인 사람 (접혀 있어도 보이게)
 const whoIn = code => { if(!GITM) return ''; const me=meId(), ks=Object.keys(GLOCKS).filter(k=>k!=='__sha' && acode(k)===code).sort(areaSort), nm=k=>GLOCKS[k].who===me?'나':lkName(GLOCKS[k]);
   const ns=[...new Set(ks.map(nm))];   // 이 코드 안 영역들에서 작업 중인 사람(중복 없이). 마우스를 올리면 영역별로
