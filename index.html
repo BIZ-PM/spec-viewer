@@ -1469,10 +1469,12 @@ function renderScreen(){
 }
 function fit(){
   const sc=$('#nscreen'), pt=$('#npt'); if(!pt||!sc.offsetParent) return;
-  const W=scrW(), z=Math.min(1, sc.clientWidth/W);
-  // 12/23 Ray: 원본 HTML을 그대로 돌리는 화면(iframe)은 전체화면일 때 창 높이까지 늘린다 — 고정 높이(900 · 1000px)라 아래가 비던 문제
-  const full=document.body.classList.contains('full');
-  for(const fr of pt.querySelectorAll('iframe[class$="-frame"]')){ if(!fr.dataset.h0) fr.dataset.h0=parseFloat(fr.style.height)||fr.offsetHeight; const H=+fr.dataset.h0; fr.style.height=(full?Math.max(H, Math.floor(window.innerHeight/z)):H)+'px'; }
+  // 12/23 Ray: 원본 HTML을 그대로 돌리는 화면(iframe)은 전체화면일 때 창 크기까지 늘린다 — 고정 크기(1600 × 1000 등)라 아래가 비고 스크롤바가 가운데 있던 문제
+  const full=document.body.classList.contains('full'), frs=[...pt.querySelectorAll('iframe[class$="-frame"]')];
+  const W0=scrW(), W=(full && frs.length) ? Math.max(W0, sc.clientWidth) : W0, z=Math.min(1, sc.clientWidth/W);
+  pt.style.width=W+'px';
+  for(const fr of frs){ if(!fr.dataset.h0){ fr.dataset.h0=parseFloat(fr.style.height)||fr.offsetHeight; fr.dataset.w0=parseFloat(fr.style.width)||fr.offsetWidth; }
+    const H=+fr.dataset.h0, FW=+fr.dataset.w0; fr.style.height=(full?Math.max(H, Math.floor(window.innerHeight/z)):H)+'px'; fr.style.width=(full?W:FW)+'px'; }
   pt.style.transform=`scale(${z})`; sc.style.height=Math.ceil(pt.offsetHeight*z)+'px';
   place(z); markers();
 }
