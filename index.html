@@ -447,6 +447,17 @@ body.ro [onclick^="gLock("],body.ro [onclick^="gSetStat("],body.ro .stsel,body.r
 .gt.la tr.ar .car{display:inline-block;width:14px;font-style:normal;font-size:10px;color:var(--g600);transition:transform .15s}.gt.la tr.ar .car.off{transform:rotate(-90deg)}
 .gt.la tr.sub > td{padding:4px 0 12px 22px;background:var(--g50)}
 .gt.lt.in{margin:0;border-top:1px solid var(--line)}
+/* 리뷰 요청 (12/23) */
+.rvbtn{color:#f0b35a!important;border-color:rgba(240,179,90,.5)!important}.rvbtn small{display:inline-block;margin-left:4px;min-width:18px;padding:1px 5px;border-radius:9px;background:#f0b35a;color:#1a1a1a;font-size:11px;font-weight:700}
+.avt .rvb{margin-left:10px;height:24px;padding:0 10px;border-radius:6px;border:1px solid var(--line);font-size:12px;font-weight:600;color:var(--pt)}.avt .rvb:hover{border-color:var(--g500)}
+.rvr{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;cursor:pointer}.rvr:hover{border-color:var(--g500)}.rvr.in{cursor:default}.rvr.in:hover{border-color:var(--line)}
+.rvt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.rvt small{color:var(--mute);font-size:12px}.rvt .gb{margin-left:auto;height:28px;padding:0 10px;font-size:12px}
+.rvr p{margin-top:6px;font-size:13px;line-height:1.6;color:var(--sub)}
+.rvh{display:flex;align-items:center;gap:8px;margin:6px 0 4px;font-weight:600}
+.rvps{display:flex;flex-wrap:wrap;gap:8px}.rvps label{display:flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:13px}.rvps label:has(input:checked){border-color:var(--p500);background:var(--p50)}.rvps small{color:var(--mute)}.rvps input{accent-color:var(--p500)}
+.rvta{width:100%;min-height:110px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--g0);color:var(--txt);font:inherit;font-size:13px;line-height:1.6;resize:vertical;outline:none}.rvta:focus{border-color:var(--p500)}
+.rvn{margin-top:8px;font-size:12px;color:var(--mute)}
+body.ro .rvb,body.ro .rvt .gb{display:none}
 </style>
 </head>
 <body>
@@ -456,6 +467,7 @@ body.ro [onclick^="gLock("],body.ro [onclick^="gSetStat("],body.ro .stsel,body.r
   <div class="tools">
     <button class="dmode" onclick="dgView()" title="디자인 가이드 — 모든 화면 기획의 기준">디자인 가이드</button>
     <button class="dmode" onclick="lgView()" title="화면ID 관리대장 (조회)">화면대장</button>
+    <button class="dmode rvbtn" id="rvbtn" style="display:none" onclick="rvView()" title="나에게 온 리뷰 요청"></button>
     <button class="dmode" id="cbbtn" style="display:none" onclick="cbView()" title="팀원별 기여 — Ray만 보임">기여</button>
     <button class="gbtn" id="gbtn" onclick="gOpen()" title="GitHub 저장소와 받기 · 올리기"><i></i><span>GitHub 연결</span></button>
     <button class="dmode" id="dbtn" onclick="togDesign()">설계</button>
@@ -472,6 +484,7 @@ body.ro [onclick^="gLock("],body.ro [onclick^="gSetStat("],body.ro .stsel,body.r
 <div class="gmod dgmod" id="dgmod" onclick="if(event.target===this) dgClose()"><div class="dgbox"><div class="dgh"><b>디자인 가이드</b><small id="dgsrc"></small><button class="gb" onclick="dgWin()">새 창으로</button><button class="dgx" onclick="dgClose()" title="닫기">✕</button></div><iframe id="dgfr" title="디자인 가이드"></iframe></div></div>
 <div class="gmod" id="lmod" onclick="if(event.target===this) lgClose()"><div class="gbox lbox"><h3>화면대장<button onclick="lgClose()" title="닫기">✕</button></h3>
   <div class="grow"><input class="gmsg" id="lq2" placeholder="화면ID · 이름 · 담당 · 업무코드 검색" oninput="lgDraw()" spellcheck="false"></div><div id="lgbody"></div></div></div>
+<div class="gmod" id="rvmod" onclick="if(event.target===this) rvClose()"><div class="gbox lbox"><h3>리뷰 요청<button onclick="rvClose()" title="닫기">✕</button></h3><div id="rvbody"></div></div></div>
 <div class="gmod" id="cbmod" onclick="if(event.target===this) this.classList.remove('on')"><div class="gbox lbox cbbox"><h3>기여<button onclick="$('#cbmod').classList.remove('on')" title="닫기">✕</button></h3><div id="cbbody"></div></div></div>
 <div class="nwrap" id="nwrap">
   <aside class="nlist">
@@ -505,7 +518,7 @@ const MEF='_나.json';
 const STF='_상태.json';
 const MKF='_마크.json';
 const NOTEF='_바꾼내용.txt';   // 12/23 Ray: Claude가 화면을 고칠 때 한 줄씩 남기는 메모 → 올리기 · 저장 메시지 칸을 채운다. 올리면 비운다. 올리기 대상 아님   // 마크(개편 이름 → 영역별 버전) + 달고 뗀 이력 — 뷰어 수정이력에서 단다. 받기 · 올리기 대상 아님   // 영역 상태(대기 · 기획완료 · 핸드오프 · 개발중 · 온에어) + 바꾼 이력 — 뷰어 영역 개요에서 고른다. 받기 · 올리기 대상 아님   // 작업 폴더에 내려 두는 내 GitHub 아이디(Claude가 읽음) — 올리기 대상 아님
-const GSKIP = p => /(^|\/)\.git(\/|$)/.test(p) || p===LOCKF || p===MEF || p===STF || p===MKF || p===NOTEF || /\.crswap$/i.test(p) ||   // .crswap = 크롬이 파일 쓸 때 잠깐 만드는 임시 파일
+const GSKIP = p => /(^|\/)\.git(\/|$)/.test(p) || p===LOCKF || p===MEF || p===STF || p===MKF || p==='_리뷰요청.json' || p===NOTEF || /\.crswap$/i.test(p) ||   // .crswap = 크롬이 파일 쓸 때 잠깐 만드는 임시 파일
   /(^|\/)(desktop\.ini|Thumbs\.db|\.DS_Store)$/i.test(p) || /(^|\/)~\$/.test(p);
 const gKey = () => GH.cfg.repo+'@'+GH.cfg.branch;
 const gPre = () => { const r=(GH.cfg.root||'').replace(/^\/+|\/+$/g,''); return r ? r+'/' : ''; };
@@ -689,7 +702,7 @@ const lkDays = l => { const d=Math.floor((Date.now()-new Date(l.at))/86400000); 
 const blkName = a => ((typeof LEDGER!=='undefined' && LEDGER && (LEDGER.blocks||[]).find(x=>x.id===a))||{}).name||'';
 /* 작업 폴더에 _작업중.json · _나.json 을 내려 둔다 — 팀원 작업 폴더는 git이 아니라서, Claude가 이 두 파일로 「내 작업 영역인지」 확인한다(CLAUDE.md) */
 async function gMirror(){ if(!GDIR || !(await gPerm())) return; try{ const m={...GLOCKS}; delete m.__sha; await gWrite(LOCKF, TE.encode(JSON.stringify(m,null,1)+'\n')); if(GH.me) await gWrite(MEF, TE.encode(JSON.stringify({login:GH.me.login, name:GH.me.name||GH.me.login, at:new Date().toISOString()},null,1)+'\n')); }catch(e){} }
-async function gLocks(){ try{ const r=await gh(R('/contents/'+enc(LOCKF)+'?ref='+encodeURIComponent(GH.cfg.branch))); GLOCKS=JSON.parse(TD.decode(b64dec(r.content))||'{}'); GLOCKS.__sha=r.sha; gMirror(); }catch(e){ GLOCKS={}; } return GLOCKS; }
+async function gLocks(){ try{ const r=await gh(R('/contents/'+enc(LOCKF)+'?ref='+encodeURIComponent(GH.cfg.branch))); GLOCKS=JSON.parse(TD.decode(b64dec(r.content))||'{}'); GLOCKS.__sha=r.sha; gMirror(); }catch(e){ GLOCKS={}; } if(typeof rvChip==='function') rvChip(); return GLOCKS; }
 /* ── 영역 상태 (12/23 Ray) ──
    대기 · 작업중 · 기획완료 · 핸드오프 · 개발중 · 온에어. 작업중 = 누가 그 영역을 「수정」(작업 중 표시)하는 동안 자동, 풀리면 고른 상태로 돌아간다.
    나머지 다섯은 영역 개요에서 고른다 → 저장소 맨 위 _상태.json {"W100": {s, who, name, at, log:[{s, from, who, name, at}]}} (최신이 위) */
@@ -716,6 +729,89 @@ async function gSetStat(a, s){
   }
   alert('상태를 저장하지 못했습니다. 잠시 뒤 다시 하십시오');
 }
+/* ── 리뷰 요청 (12/23 Ray) — 영역 개요 「리뷰 요청」으로 저장소 계정에게 봐 달라고 보낸다. 받은 사람은 위 「리뷰 요청 n」에서 보고,
+   그 영역을 「수정」(작업 중 표시)하면 그 사람에게 온 그 영역 요청이 사라진다(로그로 남김). 보낸 사람은 취소, 받은 사람은 「확인함」으로도 닫을 수 있다.
+   _리뷰요청.json {list:[{id, a, to, toName, from, fromName, msg, at}], log:[{...요청, end:'작업 시작'|'확인함'|'취소', by, byName, endAt}]} — 받기 · 올리기 대상 아님 */
+const RVF='_리뷰요청.json';
+let GREV={list:[], log:[]}, GPPL=null, RVA='';
+const RVNM=JSON.parse(localStorage.getItem('rv:names')||'{}');
+const rvName = l => RVNM[l] || l;
+async function gRevs(){ try{ const r=await gh(R('/contents/'+enc(RVF)+'?ref='+encodeURIComponent(GH.cfg.branch))); const o=JSON.parse(TD.decode(b64dec(r.content))||'{}'); GREV={list:o.list||[], log:o.log||[], __sha:r.sha}; }catch(e){ GREV={list:[], log:[]}; } rvChip(); return GREV; }
+const rvLive = x => { const l=lockOf(x.a); return !(l && l.who===x.to && String(l.at)>String(x.at)); };   // 받은 사람이 요청 뒤에 작업을 잡았으면 끝난 것으로 본다
+const rvMine = () => meId() ? GREV.list.filter(x=>x.to===meId() && rvLive(x)) : [];
+const rvOf = a => GREV.list.filter(x=>x.a===a && rvLive(x));
+// 계정 목록 = 저장소 협업자(권한 있는 계정). 못 읽으면 커밋한 사람. 이름은 GitHub 프로필 이름(이 PC에 기억)
+async function gPeople(){
+  if(GPPL) return GPPL; let ls=[];
+  try{ for(let pg=1;pg<=3;pg++){ const r=await gh(R('/collaborators?per_page=100&page='+pg)); ls.push(...r.map(u=>u.login)); if(r.length<100) break; } }catch(e){}
+  if(!ls.length) ls=[...new Set(GALL.map(c=>c.author&&c.author.login).filter(Boolean))];
+  ls=[...new Set(ls)].filter(l=>!/\[bot\]$/.test(l));
+  await pool(ls.filter(l=>!RVNM[l]), 4, async l=>{ try{ const u=await gh('/users/'+encodeURIComponent(l)); RVNM[l]=u.name||l; }catch(e){} });
+  if(GH.me) RVNM[GH.me.login]=GH.me.name||GH.me.login;
+  localStorage.setItem('rv:names', JSON.stringify(RVNM));
+  return GPPL=ls.sort((x,y)=>rvName(x).localeCompare(rvName(y),'ko'));
+}
+async function gRevSave(fn, msg){
+  for(let t=0;t<3;t++){
+    await gRevs(); const sha=GREV.__sha, M={list:[...GREV.list], log:[...GREV.log]};
+    if(fn(M)===false) return false;
+    M.log=M.log.slice(0,500);
+    try{ const r=await gh(R('/contents/'+enc(RVF)),{method:'PUT', body:{message:msg, content:b64enc(TE.encode(JSON.stringify({list:M.list, log:M.log},null,1)+'\n')), branch:GH.cfg.branch, ...(sha?{sha}:{})}});
+      GREV={...M, __sha:r.content.sha}; rvChip(); if(AREAV) arPage(); if($('#rvmod').classList.contains('on')) rvDraw(); return true; }
+    catch(e){ if(e.status!==409 && e.status!==422){ alert(e.message); return false; } }
+  }
+  alert('리뷰 요청을 저장하지 못했습니다. 잠시 뒤 다시 하십시오'); return false;
+}
+async function rvNew(a){
+  if(GRO) return vtoast('읽기 전용입니다 — 보기만 할 수 있습니다');
+  if(!GH.tok || !GH.me) return vtoast('토큰을 넣어야 리뷰 요청을 보낼 수 있습니다');
+  RVA=a; $('#rvmod').classList.add('on'); $('#rvbody').innerHTML='<p class="gstat">계정 불러오는 중…</p>';
+  const ps=(await gPeople()).filter(l=>l!==meId());
+  $('#rvbody').innerHTML=`<p class="rvh"><span class="sid">${a}</span> ${gEsc(blkName(a)||'')} <span class="stb ${stCls(stOf(a))}">${stOf(a)}</span></p>
+    <div class="gsec"><h4>받는 사람</h4><div class="rvps">${ps.map(l=>`<label><input type="checkbox" value="${gEsc(l)}"><b>${gEsc(rvName(l))}</b>${rvName(l)!==l?`<small>${gEsc(l)}</small>`:''}</label>`).join('')||'<p class="gstat">고를 계정이 없습니다</p>'}</div></div>
+    <div class="gsec"><h4>요청 내용</h4><textarea id="rvmsg" class="rvta" placeholder="예: 기획완료했습니다. 회사 선택 패널(P301) 위주로 봐 주십시오"></textarea></div>
+    <div class="grow" style="justify-content:flex-end"><button class="gb" onclick="rvClose()">닫기</button><button class="gb pri" onclick="rvSend()">보내기</button></div>`;
+  setTimeout(()=>{ const t=$('#rvmsg'); if(t) t.focus(); }, 50);
+}
+async function rvSend(){
+  const a=RVA, to=[...document.querySelectorAll('#rvbody .rvps input:checked')].map(x=>x.value), msg=($('#rvmsg').value||'').trim();
+  if(!to.length) return vtoast('받는 사람을 고르십시오');
+  const me=meId(), nm=GH.me.name||me, at=new Date().toISOString();
+  const ok=await gRevSave(M=>{ for(const l of to) M.list.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6), a, to:l, toName:rvName(l), from:me, fromName:nm, msg, at}); },
+    `리뷰 요청 ${a}: ${nm} → ${to.map(rvName).join(' · ')}`);
+  if(ok){ rvClose(); vtoast(`${a} 리뷰 요청을 보냈습니다 — ${to.map(rvName).join(' · ')}`); }
+}
+async function rvEnd(id, end){
+  const x=GREV.list.find(r=>r.id===id); if(!x) return;
+  if(end==='취소' && !confirm(`${rvName(x.to)}님에게 보낸 ${x.a} 리뷰 요청을 취소할까요?`)) return;
+  const me=meId(), nm=GH.me.name||me;
+  await gRevSave(M=>{ const i=M.list.findIndex(r=>r.id===id); if(i<0) return false; M.log.unshift({...M.list[i], end, by:me, byName:nm, endAt:new Date().toISOString()}); M.list.splice(i,1); }, `리뷰 ${end} ${x.a}: ${x.fromName} → ${x.toName}`);
+}
+// 작업 중 표시를 잡으면(받은 사람 = 나) 그 영역 요청을 로그로 옮긴다
+async function rvByLock(areas){
+  const me=meId(); if(!me || !areas.length) return;
+  if(!GREV.list.some(x=>x.to===me && areas.includes(x.a))) return;
+  const nm=GH.me.name||me, at=new Date().toISOString();
+  await gRevSave(M=>{ const done=M.list.filter(x=>x.to===me && areas.includes(x.a)); if(!done.length) return false; M.list=M.list.filter(x=>!done.includes(x)); M.log.unshift(...done.map(x=>({...x, end:'작업 시작', by:me, byName:nm, endAt:at}))); }, `리뷰 요청 끝 (작업 시작) ${areas.join(' · ')}`);
+}
+function rvChip(){ const b=$('#rvbtn'); if(!b) return; const n=GITM?rvMine().length:0; b.style.display=n?'':'none'; b.innerHTML='리뷰 요청 <small>'+n+'</small>'; }
+function rvClose(){ $('#rvmod').classList.remove('on'); RVA=''; }
+function rvView(){ RVA=''; $('#rvmod').classList.add('on'); rvDraw(); }
+function rvRow(x, mode){
+  const who = mode==='in' ? gEsc(x.fromName||x.from)+' → 나' : '나 → '+gEsc(rvName(x.to));
+  const btn = mode==='in' ? `<button class="gb" onclick="event.stopPropagation();rvEnd('${x.id}','확인함')" title="작업 없이 요청 닫기">확인함</button>` : `<button class="gb" onclick="event.stopPropagation();rvEnd('${x.id}','취소')">취소</button>`;
+  return `<div class="rvr" onclick="rvClose();arView('${x.a}')" title="누르면 영역 개요"><div class="rvt"><span class="sid">${x.a}</span><b>${gEsc(blkName(x.a)||'')}</b><span class="stb ${stCls(stOf(x.a))}">${stOf(x.a)}</span><small>${who} · ${gWhen(x.at)}</small>${btn}</div>${x.msg?`<p>${gEsc(x.msg).replace(/\n/g,'<br>')}</p>`:''}</div>`;
+}
+function rvDraw(){
+  const me=meId(), inn=rvMine(), out=GREV.list.filter(x=>x.from===me && rvLive(x));
+  $('#rvbody').innerHTML=`<div class="gsec"><h4>받은 요청 ${inn.length}</h4>${inn.map(x=>rvRow(x,'in')).join('')||'<p class="gstat">받은 요청이 없습니다</p>'}<p class="rvn">영역에 들어가 「수정」(작업 중)을 시작하면 요청이 사라집니다.</p></div>
+    <div class="gsec"><h4>보낸 요청 ${out.length}</h4>${out.map(x=>rvRow(x,'out')).join('')||'<p class="gstat">보낸 요청이 없습니다</p>'}</div>`;
+}
+function rvBlock(a){   // 영역 개요 — 이 영역에 걸린 리뷰 요청
+  const ls=rvOf(a), me=meId();
+  return `<div class="avt">리뷰 요청${GH.tok&&GH.me&&!GRO?`<button class="rvb" onclick="rvNew('${a}')">+ 리뷰 요청</button>`:''}</div>
+    ${ls.length?ls.map(x=>`<div class="rvr in"><div class="rvt"><b>${gEsc(x.fromName||x.from)} → ${gEsc(rvName(x.to))}</b><small>${gWhen(x.at)}</small>${x.to===me?`<button class="gb" onclick="rvEnd('${x.id}','확인함')">확인함</button>`:x.from===me?`<button class="gb" onclick="rvEnd('${x.id}','취소')">취소</button>`:''}</div>${x.msg?`<p>${gEsc(x.msg).replace(/\n/g,'<br>')}</p>`:''}</div>`).join(''):'<p class="ave">걸린 요청이 없습니다.</p>'}`;
+}
 // 작업 중 표시 커밋(「작업 시작 A · B / 작업 끝 C」 · 「작업 가져오기 A (x → y)」)에서 작업중 이력을 읽는다
 function lkParse(c){
   const first=(c.commit.message||'').split('\n')[0], who=(c.author&&c.author.login)||c.commit.author.name, date=c.commit.author.date, out=[];
@@ -730,6 +826,8 @@ function stHist(a){   // 상태 바꾼 이력 + 작업 시작 · 끝 + 올린 �
   const ev=[];
   for(const x of ((GSTAT[a]&&GSTAT[a].log)||[])) ev.push({at:x.at, who:x.name||x.who, t:`<b class="${stCls(x.s)}">${gEsc(x.s)}</b>`, d:gEsc(x.from)+' → '+gEsc(x.s)});
   for(const x of GLKLOG.filter(x=>x.a===a)) ev.push({at:x.date, who:x.who, t:'<b class="st1">작업중</b>', d:x.k==='끝'?'작업 중 표시 풂':x.k==='가져오기'?'작업 가져옴':'작업 시작'});
+  for(const x of GREV.list.filter(x=>x.a===a)) ev.push({at:x.at, who:x.fromName||x.from, t:'<b>리뷰 요청</b>', d:'→ '+gEsc(rvName(x.to))});
+  for(const x of (GREV.log||[]).filter(x=>x.a===a)) ev.push({at:x.at, who:x.fromName||x.from, t:'<b>리뷰 요청</b>', d:'→ '+gEsc(x.toName||x.to)+' · '+gEsc(x.end)+' '+gWhen(x.endAt)});
   for(const x of (GMARK.log||[]).filter(x=>x.a===a)) ev.push({at:x.at, who:x.name||x.who, t:'<b>마크</b>', d:'「'+gEsc(x.m)+'」 '+(x.act==='옮기기'?gEsc(x.from)+' → '+gEsc(x.v):gEsc(x.v)+' '+x.act)});
   for(const h of arInfo(a).log.filter(h=>h.v && h.v!=='최초')) ev.push({at:h.date, who:h.who, t:'<b>'+gEsc(h.v)+'</b>', d:(h.save?'작업본 저장 — ':'올림 — ')+gEsc(h.title)});
   return ev.sort((x,y)=>String(y.at).localeCompare(String(x.at)));
@@ -873,7 +971,7 @@ async function cbDraw(){
   try{
     if(!GALL.length){ GHB=''; await gHist(); }
     const pre=gPre(), root=GROOT&&GROOT.sha, isScr=p=>p.startsWith(pre) && /\.js$/i.test(p) && !/(^|\/)_/.test(p.slice(pre.length)) && !!areaOfFile(p);
-    const list=GALL.filter(c=>c.sha!==root && (c.parents||[]).length && !/^(작업 (시작|끝|가져오기)|상태 |마크)/.test((c.commit.message||'').split('\n')[0]));
+    const list=GALL.filter(c=>c.sha!==root && (c.parents||[]).length && !/^(작업 (시작|끝|가져오기)|상태 |마크|리뷰 )/.test((c.commit.message||'').split('\n')[0]));
     const cs=(await pool(list, 4, cbCommit)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
     // 개편 범위
     const set=CBM && GMARK.marks[CBM], cut={};
@@ -920,7 +1018,7 @@ async function gLock(a, off){
     if(!off) m[a]={who:me, name:GH.me.name||me, at:new Date().toISOString()};
     try{ const r=await gh(R('/contents/'+enc(LOCKF)),{method:'PUT', body:{message:off?'작업 끝 '+a:take?`작업 가져오기 ${a} (${lkName(cur)} → ${GH.me.name||me})`:'작업 시작 '+a, content:b64enc(TE.encode(JSON.stringify(m,null,1)+'\n')), branch:GH.cfg.branch, ...(sha?{sha}:{})}});
       GLOCKS={...m, __sha:r.content.sha}; gMirror(); drawList(); arDraw(); if(off) return vtoast(a+' 영역 작업 중 표시를 풀었습니다');
-      const sy=await areaSync([a]); return vtoast(a+' 영역을 작업 중으로 표시했습니다'+(sy?' · '+sy:'')); }
+      rvByLock([a]); const sy=await areaSync([a]); return vtoast(a+' 영역을 작업 중으로 표시했습니다'+(sy?' · '+sy:'')); }
     catch(e){ if(e.status!==409 && e.status!==422) return alert(e.message); }
   }
   alert('작업 중 표시를 저장하지 못했습니다. 잠시 뒤 다시 하십시오');
@@ -941,7 +1039,7 @@ async function gHist(){
   try{ const head=await gHead(); if(head===GHB && GHIST) return;
     const out=[]; for(let pg=1;pg<=3;pg++){ const r=await gh(R('/commits?sha='+encodeURIComponent(GH.cfg.branch)+'&per_page=100&page='+pg)); out.push(...r); if(r.length<100) break; }
     GHIST=out.map(hParse).filter(h=>Object.keys(h.tags).length||h.also.length||h.saves.length); GHB=head;
-    GLKLOG=out.flatMap(lkParse); GALL=out; await gStats(); await gMarks();
+    GLKLOG=out.flatMap(lkParse); GALL=out; await gStats(); await gMarks(); await gRevs();
     const root=out[out.length-1]; GROOT=null;
     if(root && !(root.parents||[]).length){ try{ const t=await gTree(root.sha); GROOT={...hParse(root), areas:new Set(Object.keys(t).map(areaOfFile).filter(Boolean))}; }catch(e){} } }
   catch(e){ return; }
@@ -1015,7 +1113,7 @@ function arPage(){
   el.innerHTML=`<div class="${pv?'avg':''}">${pv}<div class="avbox"><div class="avh"><span class="sid">${a}</span><b>${gEsc(blkName(a)||'영역')}</b><em>${gEsc(I.ver)}</em></div>
     ${m?`<div class="avm"><span class="sid">${m.id}</span>${gEsc(m.name||'')}<small>${m.id===a?'대표 화면':'첫 화면'}</small><button onclick="go('${m.id}')">화면 열기 ›</button></div>`:''}
     ${st?`<div class="avs">${st}</div>`:''}
-    ${GITM?stBlock(a):''}
+    ${GITM?stBlock(a)+rvBlock(a):''}
     <div class="avt">기능 설명</div>${desc.length?`<ul class="avd">${desc.map(x=>`<li>${x}</li>`).join('')}</ul>`:`<p class="ave">아직 없습니다. 화면 폴더의 <code>_영역/${a}.js</code>에 적습니다 — <code>area('${a}', { desc: ['…'] });</code></p>`}
     ${GITM?`<div class="avt">수정이력</div>${log?`<div class="avl">${pastOf(a)?`<div class="lg"><span class="lv">최신</span><span class="lt">지금 올라가 있는 내용</span><button onclick="pastExit()">최신으로 돌아가기</button></div>`:''}${log}</div>`:`<p class="ave">${GHIST?'아직 없습니다. 올릴 때 버전이 붙습니다.':'불러오는 중…'}</p>`}`:''}</div></div>`;
   if(m){ $('#narea .pvc').appendChild(prevEl(m)); arFit(); setTimeout(arFit, 60); }   // 스크롤바가 생기며 폭이 바뀌면 다시 맞춤
@@ -1093,7 +1191,7 @@ async function gLockSet(add, rm){
     for(const a of ad) m[a]={who:me, name:GH.me.name||me, at:new Date().toISOString()};
     const msg=[ad.length?'작업 시작 '+ad.join(' · '):'', rr.length?'작업 끝 '+rr.join(' · '):''].filter(Boolean).join(' / ');
     try{ const r=await gh(R('/contents/'+enc(LOCKF)),{method:'PUT', body:{message:msg, content:b64enc(TE.encode(JSON.stringify(m,null,1)+'\n')), branch:GH.cfg.branch, ...(sha?{sha}:{})}});
-      GLOCKS={...m, __sha:r.content.sha}; gMirror(); return {ad, rr, taken}; }
+      GLOCKS={...m, __sha:r.content.sha}; gMirror(); if(ad.length) rvByLock(ad); return {ad, rr, taken}; }
     catch(e){ if(e.status!==409 && e.status!==422){ alert(e.message); return null; } }
   }
   alert('작업 중 표시를 저장하지 못했습니다. 잠시 뒤 다시 하십시오'); return null;
