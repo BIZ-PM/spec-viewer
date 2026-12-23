@@ -1488,8 +1488,10 @@ function fit(){
   const sc=$('#nscreen'), pt=$('#npt'); if(!pt||!sc.offsetParent) return;
   // 12/23 Ray: 원본 HTML을 그대로 돌리는 화면(iframe)은 화면 칸(브라우저 헤더 폭) · 창 아래까지 늘린다 — 고정 크기(1600 × 1000 등)라 양옆 · 아래가 비고 스크롤바가 가운데 있던 문제. 평소 · 전체화면 모두
   const full=document.body.classList.contains('full'), frs=[...pt.querySelectorAll('iframe[class$="-frame"]')];
-  const W0=scrW(), W=frs.length ? Math.max(W0, sc.clientWidth) : W0, z=Math.min(1, sc.clientWidth/W), top=sc.getBoundingClientRect().top+window.scrollY;
-  pt.style.width=W+'px';
+  // 모든 화면: 화면 칸이 설계 폭보다 넓으면 칸 폭까지 늘리고, 높이는 창 아래까지(빈 곳 없이)
+  const W0=scrW(), W=Math.max(W0, sc.clientWidth), z=Math.min(1, sc.clientWidth/W), top=sc.getBoundingClientRect().top+window.scrollY;
+  const MH=Math.max(0, Math.floor((window.innerHeight-top)/z)); pt.style.width=W+'px'; pt.style.minHeight=MH+'px';
+  const root=[...pt.children].find(el=>!/^(STYLE|SCRIPT|LINK)$/.test(el.tagName) && getComputedStyle(el).position!=='absolute' && getComputedStyle(el).position!=='fixed'); if(root && !root.matches('iframe')) root.style.minHeight=MH+'px';   // 화면 맨 바깥 요소도 창 아래까지 — 아래 회색 빈 곳 없앰
   for(const fr of frs){ if(!fr.dataset.h0){ fr.dataset.h0=parseFloat(fr.style.height)||fr.offsetHeight; fr.dataset.w0=parseFloat(fr.style.width)||fr.offsetWidth; }
     const H=+fr.dataset.h0, FW=+fr.dataset.w0; fr.style.height=Math.max(H, Math.floor((window.innerHeight-top)/z))+'px'; fr.style.width=W+'px'; }
   pt.style.transform=`scale(${z})`; sc.style.height=Math.ceil(pt.offsetHeight*z)+'px';
@@ -1497,7 +1499,7 @@ function fit(){
 }
 function place(z){
   const s=scr(CUR), ov=$('#nover'); if(!s||!s.parent||!ov) return;
-  const p=ov.querySelector('.np'), pl=s.place||{type:'below'}, pt=$('#npt'), B=pt.getBoundingClientRect(), W=scrW();
+  const p=ov.querySelector('.np'), pl=s.place||{type:'below'}, pt=$('#npt'), B=pt.getBoundingClientRect(), W=parseFloat(pt.style.width)||scrW();
   if(pl.type==='drawer'){ Object.assign(p.style,{transformOrigin:'top right',transform:`scale(${z})`,height:($('#nscreen').clientHeight/z)+'px'}); return; }
   const a=pl.anchor && pt.querySelector(pl.anchor);
   if(!a || !vis(a)){ Object.assign(p.style,{top:'100px',left:(W-(pl.width||600))/2+'px'}); return; }
