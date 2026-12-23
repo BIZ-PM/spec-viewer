@@ -368,8 +368,6 @@ body.git .ltools{display:none}
 .avl .lg button.mkb{height:26px;padding:0 10px;font-size:12px;font-weight:600}
 .bbar .pbar{flex:none;display:flex;align-items:center;gap:8px;padding:0 4px 0 10px;height:26px;border-radius:13px;background:var(--err);color:#fff;font-size:12px;font-weight:700;white-space:nowrap}
 .bbar .pbar button{width:auto;height:20px;padding:0 8px;border-radius:10px;background:#fff;color:var(--err);font-size:11.5px;font-weight:700}
-.asum{margin:2px 0 8px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);cursor:pointer;font-size:12px;color:var(--sub)}
-.asum:hover{border-color:var(--g500)}.asum b{color:#f0b35a;font-size:12.5px}.asum p{margin-top:4px;line-height:1.55}.asum span{display:block;margin-top:4px;color:var(--pt);font-weight:600}
 /* ── 작업장 — 전체 조회 / 작업장(내가 작업 중인 영역만). 「수정」 = 영역 고르기 → 작업 중 표시 ── */
 .lfold{display:flex;gap:2px;padding:0 12px 6px}
 .lfold button{padding:3px 6px;border-radius:5px;font-size:11.5px;color:var(--g600)}.lfold button:hover{color:var(--txt);background:var(--g200)}
@@ -1037,8 +1035,6 @@ function arFit(){ const c=document.querySelector('#narea .pvc'), p=c&&c.firstEle
 addEventListener('resize', ()=>{ if(AREAV) arFit(); });
 function arBar(){ $('#bbar').innerHTML=`<span class="dt"><i></i><i></i><i></i></span><span class="url"><span class="sid">${AREAV}</span>${gEsc(blkName(AREAV)||'')}<small>영역 개요</small></span>${pastBadge()}`; }
 // 설계 모드 오른쪽 맨 위: 이 화면이 속한 영역 요약 → 누르면 개요
-function areaSum(s){ if(!s) return ''; const a=blk(s.id), d=[].concat((AREAS[a]||{}).desc||[])[0]||'', v=GITM?arInfo(a).ver:'';
-  return `<div class="asum" onclick="arView('${a}')"><b>${a} 영역 ${gEsc(blkName(a)||'')}${v?' · '+gEsc(v):''}</b>${d?'<p>'+d+'</p>':''}<span>영역 개요 ›</span></div>`; }
 /* 과거본 — 수정이력의 버전을 고르면 그 커밋 때의 이 영역 화면 파일로 바꿔 보여 준다(다른 영역은 지금 그대로). 내 PC 파일은 건드리지 않는다.
    보는 동안 그 영역 화면에 빨간 테두리 + 브라우저 헤더에 「과거본」 표시. 다시 읽기 · 받기 · 「최신으로」를 누르면 끝난다 */
 const isDesc = n => /(^|\/)_영역\//.test(n);
@@ -1906,7 +1902,7 @@ function drawDesc(){
   const s=scr(CUR), b=baseOf(s), st=gDefs(b).map(g=>G[g.k]);
   for(const z of (b.zones||[])){ const i=zIdx(b.id,z); if(i>0) st.push(z.name.replace(/ \(.*\)/,'')+' '+zCases(z)[i][0]); }
   if(s.parent) st.push(P());
-  return `<div class="sh"><b>DESCRIPTION</b></div><div class="dhead"><span class="sid">${s.id}</span><b>${s.name||''}</b><p>${st.join(' · ')}</p></div>${typeof areaSum==='function'?areaSum(s):''}
+  return `<div class="sh"><b>DESCRIPTION</b></div><div class="dhead"><span class="sid">${s.id}</span><b>${s.name||''}</b><p>${st.join(' · ')}</p></div>
     <div class="dsc">${dItems().map(it=>{ let d=[]; try{ d=typeof it.d==='function'?it.d(G):(it.d||[]); }catch(e){ d=['설명 오류: '+e.message]; }
       return `<div class="it" ${it.n?`onmouseenter="dHl(${it.n})" onmouseleave="dHl()"`:''}><h6>${it.n?`<i>${it.n}</i>`:'<i class="c">공통</i>'}${it.t}</h6><ul>${d.map(x=>`<li>${x}</li>`).join('')}</ul></div>`; }).join('')}${linkDesc()}</div>`;
 }
