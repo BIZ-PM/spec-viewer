@@ -456,6 +456,7 @@ body.ro [onclick^="gLock("],body.ro [onclick^="gSetStat("],body.ro .stsel,body.r
 .rvh{display:flex;align-items:center;gap:8px;margin:6px 0 4px;font-weight:600}
 .rvps{display:flex;flex-wrap:wrap;gap:8px}.rvps label{display:flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:13px}.rvps label:has(input:checked){border-color:var(--p500);background:var(--p50)}.rvps small{color:var(--mute)}.rvps input{accent-color:var(--p500)}
 .rvta{width:100%;min-height:110px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--g0);color:var(--txt);font:inherit;font-size:13px;line-height:1.6;resize:vertical;outline:none}.rvta:focus{border-color:var(--p500)}
+.rvtag{flex:none;margin-left:4px;padding:1px 6px;border-radius:4px;background:rgba(240,179,90,.18);color:#f0b35a;font-size:10.5px;font-weight:700;line-height:16px}
 .rvn{margin-top:8px;font-size:12px;color:var(--mute)}
 body.ro .rvb,body.ro .rvt .gb{display:none}
 </style>
@@ -757,7 +758,7 @@ async function gRevSave(fn, msg){
     if(fn(M)===false) return false;
     M.log=M.log.slice(0,500);
     try{ const r=await gh(R('/contents/'+enc(RVF)),{method:'PUT', body:{message:msg, content:b64enc(TE.encode(JSON.stringify({list:M.list, log:M.log},null,1)+'\n')), branch:GH.cfg.branch, ...(sha?{sha}:{})}});
-      GREV={...M, __sha:r.content.sha}; rvChip(); if(AREAV) arPage(); if($('#rvmod').classList.contains('on')) rvDraw(); return true; }
+      GREV={...M, __sha:r.content.sha}; rvChip(); if(STARTED) drawList(); if(AREAV) arPage(); if($('#rvmod').classList.contains('on')) rvDraw(); return true; }
     catch(e){ if(e.status!==409 && e.status!==422){ alert(e.message); return false; } }
   }
   alert('리뷰 요청을 저장하지 못했습니다. 잠시 뒤 다시 하십시오'); return false;
@@ -794,6 +795,8 @@ async function rvByLock(areas){
   const nm=GH.me.name||me, at=new Date().toISOString();
   await gRevSave(M=>{ const done=M.list.filter(x=>x.to===me && areas.includes(x.a)); if(!done.length) return false; M.list=M.list.filter(x=>!done.includes(x)); M.log.unshift(...done.map(x=>({...x, end:'작업 시작', by:me, byName:nm, endAt:at}))); }, `리뷰 요청 끝 (작업 시작) ${areas.join(' · ')}`);
 }
+// 12/23 Ray: 나에게 리뷰 요청이 온 영역은 왼쪽 영역 줄에 「리뷰」 태그
+function rvTag(a){ if(!GITM) return ''; const ls=rvMine().filter(x=>x.a===a); return ls.length?`<span class="rvtag" title="${gEsc(ls.map(x=>(x.fromName||x.from)+'님 리뷰 요청'+(x.msg?' — '+x.msg:'')).join('\n'))}">리뷰</span>`:''; }
 function rvChip(){ const b=$('#rvbtn'); if(!b) return; const n=GITM?rvMine().length:0; b.style.display=n?'':'none'; b.innerHTML='리뷰 요청 <small>'+n+'</small>'; }
 function rvClose(){ $('#rvmod').classList.remove('on'); RVA=''; }
 function rvView(){ RVA=''; $('#rvmod').classList.add('on'); rvDraw(); }
@@ -1875,7 +1878,7 @@ function kidsTree(kids){
 }
 // 영역 줄 — 누르면 가운데에 영역 개요. ▾ = 접기 · 펼치기. 그 아래 화면 줄(X00 포함)
 function arRow(a, name, n, open, tog, cls){
-  return `<div class="scr blk arow ${AREAV===a?'on':''} ${cls||''}" onclick="arView('${a}')" title="${hq(a+' '+(name||''))} — 영역 개요"><i class="car ${open?'':'off'}" onclick="event.stopPropagation();${tog}">▾</i><span class="sid">${a}</span><span class="nm">${hq(name||'')}</span>${SCREENS.some(x=>blk(x.id)===a && gMod(x))?MDOT:''}${n?'<small class="cnt">'+n+'</small>':''}${arChip(a)}</div>`; }
+  return `<div class="scr blk arow ${AREAV===a?'on':''} ${cls||''}" onclick="arView('${a}')" title="${hq(a+' '+(name||''))} — 영역 개요"><i class="car ${open?'':'off'}" onclick="event.stopPropagation();${tog}">▾</i><span class="sid">${a}</span><span class="nm">${hq(name||'')}</span>${SCREENS.some(x=>blk(x.id)===a && gMod(x))?MDOT:''}${n?'<small class="cnt">'+n+'</small>':''}${rvTag(a)}${arChip(a)}</div>`; }
 // 코드 묶음 제목 옆: 그 코드 안에서 작업 중인 사람 (접혀 있어도 보이게)
 const whoIn = code => { if(!GITM) return ''; const me=meId(), ks=Object.keys(GLOCKS).filter(k=>k!=='__sha' && acode(k)===code).sort(areaSort), nm=k=>GLOCKS[k].who===me?'나':lkName(GLOCKS[k]);
   const ns=[...new Set(ks.map(nm))];   // 이 코드 안 영역들에서 작업 중인 사람(중복 없이). 마우스를 올리면 영역별로
