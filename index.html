@@ -346,7 +346,8 @@ body.git .ltools{display:none}
 .avl .lg.on{background:rgba(229,50,45,.08)}.avl .lg.on .now{color:var(--err)}
 .nstage.pastcur #nscreen{box-shadow:inset 0 0 0 4px var(--err)}
 .mkbar{padding:0 16px 10px}.mkbar select{width:100%;height:32px;padding:0 10px;border-radius:6px;border:1px solid var(--line);background:var(--g0);color:var(--txt);font:inherit;font-size:12.5px}
-.avl .lg .mks{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.avl .lg .mks{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:6px}   /* 12/23 Ray: 마크는 버전(「v0.1 · 최초」) 칸 아래 */
+.avl .lg .lv .mk{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .avl .lg .mk{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:10px;background:rgba(143,176,255,.16);color:#8FB0FF;font-size:11.5px;font-weight:700}
 .avl .lg .mk i{font-style:normal;cursor:pointer;opacity:.6}.avl .lg .mk i:hover{opacity:1}
 .avl .lg button.mkb{height:26px;padding:0 10px;font-size:12px;font-weight:600}
@@ -863,7 +864,7 @@ function arPage(){
     else st=`<span>작업 중인 사람 없음</span>${GH.tok&&GH.me?`<button onclick="gLock('${a}')">작업 시작</button>`:''}`;
   }
   const log=I.log.map((h,i)=>{ const on=pastOf(a) && pastOf(a).sha===h.sha, lab=h.v||('↳ '+h.from), mks=h.v?mkOn(a,h.sha):[];
-    return `<div class="lg ${h.v?'':'fx'} ${on?'on':''}"><span class="lv">${gEsc(h.v||'함께 수정')}</span><span class="lt">${h.v?'':gEsc(h.from)+'에서 · '+h.scr.map(gEsc).join(' · ')+' — '}${gEsc(h.title)}${h.v&&h.also.length?`<small>함께 바뀐 화면: ${h.also.map(gEsc).join(' · ')}</small>`:''}${mks.length?`<span class="mks">${mks.map(m=>`<span class="mk" title="마크 — ${gEsc(GMARK.marks[m][a].name||'')} · ${gWhen(GMARK.marks[m][a].at)}">${gEsc(m)}${GH.tok?`<i data-m="${gEsc(m)}" onclick="event.stopPropagation();mkOff(this.dataset.m,'${a}')" title="마크 떼기">×</i>`:''}</span>`).join('')}</span>`:''}</span>${h.v&&GH.tok?`<button class="mkb" onclick="mkAdd('${a}','${h.sha}','${gEsc(h.v)}')" title="이 버전에 마크(개편 이름) 달기">마크</button>`:''}<span class="lw">${gWhen(h.date)} · ${gEsc(h.who)}</span>${on?'<span class="now">보는 중</span>':i===0&&!PAST?'<span class="now">최신</span>':`<button onclick="pastOpen('${a}','${h.sha}','${gEsc(lab)}','${gWhen(h.date)}')">이 버전 보기</button>`}</div>`; }).join('');
+    return `<div class="lg ${h.v?'':'fx'} ${on?'on':''}"><span class="lv">${gEsc(h.v||'함께 수정')}${mks.length?`<span class="mks">${mks.map(m=>`<span class="mk" title="마크 — ${gEsc(GMARK.marks[m][a].name||'')} · ${gWhen(GMARK.marks[m][a].at)}">${gEsc(m)}${GH.tok?`<i data-m="${gEsc(m)}" onclick="event.stopPropagation();mkOff(this.dataset.m,'${a}')" title="마크 떼기">×</i>`:''}</span>`).join('')}</span>`:''}</span><span class="lt">${h.v?'':gEsc(h.from)+'에서 · '+h.scr.map(gEsc).join(' · ')+' — '}${gEsc(h.title)}${h.v&&h.also.length?`<small>함께 바뀐 화면: ${h.also.map(gEsc).join(' · ')}</small>`:''}</span>${h.v&&GH.tok?`<button class="mkb" onclick="mkAdd('${a}','${h.sha}','${gEsc(h.v)}')" title="이 버전에 마크(개편 이름) 달기">마크</button>`:''}<span class="lw">${gWhen(h.date)} · ${gEsc(h.who)}</span>${on?'<span class="now">보는 중</span>':i===0&&!PAST?'<span class="now">최신</span>':`<button onclick="pastOpen('${a}','${h.sha}','${gEsc(lab)}','${gWhen(h.date)}')">이 버전 보기</button>`}</div>`; }).join('');
   const m=arMain(a), pv=m?`<div class="avpv"><div class="pvc ${pastOf(a)?'past':''}"></div></div>`:'';   // 대표 화면 미리보기 — 보기만(누르지 않음)
   el.innerHTML=`<div class="${pv?'avg':''}">${pv}<div class="avbox"><div class="avh"><span class="sid">${a}</span><b>${gEsc(blkName(a)||'영역')}</b><em>${gEsc(I.ver)}</em></div>
     ${m?`<div class="avm"><span class="sid">${m.id}</span>${gEsc(m.name||'')}<small>${m.id===a?'대표 화면':'첫 화면'}</small><button onclick="go('${m.id}')">화면 열기 ›</button></div>`:''}
