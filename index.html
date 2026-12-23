@@ -1484,6 +1484,16 @@ function renderScreen(){
     (pl.type==='drawer' ? $('#nscreen') : pt).appendChild(d);
   }
 }
+// 12/23 Ray: 공통 규칙 — 앱 화면(두 글자 코드: AP · CR · CE · CA …)에서 Bizplay 로고(.gnb-logo)를 누르면 포털 메인(P300)으로. 화면 파일마다 고치지 않고 뷰어에서 한 번에
+const MAIN_ID='P300';
+function appLogo(e){
+  const a=e.target && e.target.closest && e.target.closest('.gnb-logo'); if(!a || !/^[A-Z]{2}\d{3}$/.test(CUR||'')) return;
+  e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation();
+  if(typeof DES!=='undefined' && DES) return;   // 설계 모드에서는 이동하지 않음
+  if(!scr(MAIN_ID)) return vtoast('메인 화면('+MAIN_ID+') 파일이 아직 없습니다');
+  navigate({go:MAIN_ID});
+}
+document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('#npt')) appLogo(e); }, true);   // 뷰어에서 그린 앱 화면도
 function fit(){
   const sc=$('#nscreen'), pt=$('#npt'); if(!pt||!sc.offsetParent) return;
   // 12/23 Ray: 원본 HTML을 그대로 돌리는 화면(iframe)은 화면 칸(브라우저 헤더 폭) · 창 아래까지 늘린다 — 고정 크기(1600 × 1000 등)라 양옆 · 아래가 비고 스크롤바가 가운데 있던 문제. 평소 · 전체화면 모두
@@ -1492,6 +1502,7 @@ function fit(){
   const W0=scrW(), W=Math.max(W0, sc.clientWidth), z=Math.min(1, sc.clientWidth/W), top=sc.getBoundingClientRect().top+window.scrollY;
   const MH=Math.max(0, Math.floor((window.innerHeight-top)/z)); pt.style.width=W+'px'; pt.style.minHeight=MH+'px';
   const root=[...pt.children].find(el=>!/^(STYLE|SCRIPT|LINK)$/.test(el.tagName) && getComputedStyle(el).position!=='absolute' && getComputedStyle(el).position!=='fixed'); if(root && !root.matches('iframe')) root.style.minHeight=MH+'px';   // 화면 맨 바깥 요소도 창 아래까지 — 아래 회색 빈 곳 없앰
+  for(const fr of frs) if(!fr.dataset.logo){ fr.dataset.logo='1'; fr.addEventListener('load', ()=>{ try{ fr.contentWindow.addEventListener('click', appLogo, true); }catch(e){} }); }   // 앱 로고 → 메인(P300)
   for(const fr of frs){ if(!fr.dataset.h0){ fr.dataset.h0=parseFloat(fr.style.height)||fr.offsetHeight; fr.dataset.w0=parseFloat(fr.style.width)||fr.offsetWidth; }
     const H=+fr.dataset.h0, FW=+fr.dataset.w0; fr.style.height=Math.max(H, Math.floor((window.innerHeight-top)/z))+'px'; fr.style.width=W+'px'; }
   pt.style.transform=`scale(${z})`; sc.style.height=Math.ceil(pt.offsetHeight*z)+'px';
