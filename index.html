@@ -636,7 +636,7 @@ async function gLock(a, off){   // off = 올리지 않고 표시만 풀기
 }
 
 /* ── 영역 버전 · 수정이력 — 최근 커밋 메시지(최대 300개)에서 계산 ── */
-let GHIST=null, GHB='';
+let GHIST=null, GHB='', GROOT=null;   // GROOT = 저장소 첫 커밋(12/22 기준 시작) — 그때 있던 영역은 수정이력 맨 아래에 「최초」
 const TAGRE=/\[([A-Z]{1,2}\d00) (v\d+(?:\.\d+)*)\]/g;
 function hParse(c){
   const msg=c.commit.message||'', first=msg.split('\n')[0], tags={}; let m; TAGRE.lastIndex=0;
@@ -648,7 +648,9 @@ async function gHist(){
   if(!GITM) return;
   try{ const head=await gHead(); if(head===GHB && GHIST) return;
     const out=[]; for(let pg=1;pg<=3;pg++){ const r=await gh(R('/commits?sha='+encodeURIComponent(GH.cfg.branch)+'&per_page=100&page='+pg)); out.push(...r); if(r.length<100) break; }
-    GHIST=out.map(hParse).filter(h=>Object.keys(h.tags).length||h.also.length); GHB=head; }
+    GHIST=out.map(hParse).filter(h=>Object.keys(h.tags).length||h.also.length); GHB=head;
+    const root=out[out.length-1]; GROOT=null;
+    if(root && !(root.parents||[]).length){ try{ const t=await gTree(root.sha); GROOT={...hParse(root), areas:new Set(Object.keys(t).map(areaOfFile).filter(Boolean))}; }catch(e){} } }
   catch(e){ return; }
   if(STARTED) drawList(); arDraw();
 }
@@ -662,6 +664,8 @@ function arInfo(a){   // ver = 지금 버전 · fx = 지금 버전 뒤로 다른
     const s=h.also.filter(x=>blk(x)===a); if(!s.length) continue;
     log.push({...h, from:Object.entries(h.tags).map(([k,v])=>k+' '+v).join(' · ')||'다른 작업', scr:s}); if(!own) fx++;
   }
+  // 12/23 Ray: 버전이 붙기 전 처음 올린 내용도 이력에 — 「최초」(누르면 과거본)
+  if(GROOT && GROOT.areas.has(a) && !log.some(h=>h.sha===GROOT.sha)) log.push({...GROOT, v:'최초', title:'처음 올린 내용', also:[]});
   return {ver, fx, log};
 }
 // 화면 리스트 영역 줄 오른쪽 칩: 작업 중 · 함께 수정 · 버전. 누르면 영역 창
