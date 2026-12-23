@@ -299,6 +299,24 @@ body.git .ltools{display:none}
 .avs button.take{background:none;border:1px solid var(--err);color:#ff8a85}.avs button.take:hover{background:var(--err);color:#fff}
 .avs button.sec,.avl button{background:none;border:1px solid var(--line);color:var(--sub)}.avl button:hover{color:var(--txt);border-color:var(--g500)}
 .avt{margin-top:22px;font-size:14px;font-weight:700;color:var(--txt)}
+/* 영역 상태 (12/23 Ray) — 대기 · 작업중 · 기획완료 · 핸드오프 · 개발중 · 온에어 */
+.stb{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:11px;font-size:12px;font-weight:700;white-space:nowrap;background:var(--g200);color:var(--sub)}
+.stb.st1,.sth b.st1{color:#f0b35a}.stb.st1{background:rgba(240,179,90,.14)}
+.stb.st2,.sth b.st2{color:#8FB0FF}.stb.st2{background:rgba(143,176,255,.14)}
+.stb.st3,.sth b.st3{color:#C49BFF}.stb.st3{background:rgba(196,155,255,.14)}
+.stb.st4,.sth b.st4{color:#5ED6E0}.stb.st4{background:rgba(94,214,224,.13)}
+.stb.st5,.sth b.st5{color:#5EE0A0}.stb.st5{background:rgba(94,224,160,.14)}
+.ah .stb{margin-left:8px}
+.avst{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
+.avst .stsel{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.avst .stsel button{height:30px;padding:0 12px;font-size:12.5px;font-weight:600;color:var(--sub);border-left:1px solid var(--line)}
+.avst .stsel button:first-child{border-left:0}.avst .stsel button:not(:disabled):hover{color:var(--txt);background:var(--g50)}
+.avst .stsel button.on{background:var(--g200);color:var(--txt)}.avst .stsel button:disabled{cursor:default;opacity:.6}
+.avst .stm{margin-left:auto;height:30px;padding:0 12px;border-radius:6px;border:1px solid var(--line);font-size:12.5px;color:var(--sub)}.avst .stm:hover{color:var(--txt);border-color:var(--g500)}
+.stnw{margin-top:8px}.stn{font-size:12px;color:var(--mute)}
+.sth{margin-top:10px;border-top:1px solid var(--g200)}
+.sth .sr{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--g200);font-size:12.5px}
+.sth .shw{width:84px;flex:none;color:var(--mute)}.sth .shs{width:70px;flex:none}.sth .shd{flex:1;min-width:0;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sth .shu{flex:none;color:var(--mute)}
 .avd{margin-top:8px;display:grid;gap:6px}.avd li{list-style:none;font-size:13.5px;color:var(--sub);line-height:1.6;padding-left:12px;position:relative}
 .avd li::before{content:'';position:absolute;left:2px;top:9px;width:4px;height:4px;border-radius:2px;background:var(--g600)}.avd li b{color:var(--txt)}
 .ave{margin-top:8px;font-size:13px;color:var(--mute);line-height:1.7}.ave code{font:600 12px ui-monospace,Consolas,monospace;color:var(--pt)}
@@ -434,8 +452,9 @@ let GVIS=false, GITM=false, GDIR=null, GHEAD='', GSEEN='', GTREE={}, GSHOWN={}, 
 const GAPI = new URLSearchParams(location.search).get('api') || 'https://api.github.com';   // 시험용 주소 바꾸기 (평소엔 GitHub)
 const GCF={};   // 둘 다 고친 파일 → 'theirs'(받은 것으로) · 'mine'(내 것으로) · ''(그대로)
 const LOCKF='_작업중.json';
-const MEF='_나.json';   // 작업 폴더에 내려 두는 내 GitHub 아이디(Claude가 읽음) — 올리기 대상 아님
-const GSKIP = p => /(^|\/)\.git(\/|$)/.test(p) || p===LOCKF || p===MEF || /\.crswap$/i.test(p) ||   // .crswap = 크롬이 파일 쓸 때 잠깐 만드는 임시 파일
+const MEF='_나.json';
+const STF='_상태.json';   // 영역 상태(대기 · 기획완료 · 핸드오프 · 개발중 · 온에어) + 바꾼 이력 — 뷰어 영역 개요에서 고른다. 받기 · 올리기 대상 아님   // 작업 폴더에 내려 두는 내 GitHub 아이디(Claude가 읽음) — 올리기 대상 아님
+const GSKIP = p => /(^|\/)\.git(\/|$)/.test(p) || p===LOCKF || p===MEF || p===STF || /\.crswap$/i.test(p) ||   // .crswap = 크롬이 파일 쓸 때 잠깐 만드는 임시 파일
   /(^|\/)(desktop\.ini|Thumbs\.db|\.DS_Store)$/i.test(p) || /(^|\/)~\$/.test(p);
 const gKey = () => GH.cfg.repo+'@'+GH.cfg.branch;
 const gPre = () => { const r=(GH.cfg.root||'').replace(/^\/+|\/+$/g,''); return r ? r+'/' : ''; };
@@ -618,6 +637,57 @@ const blkName = a => ((typeof LEDGER!=='undefined' && LEDGER && (LEDGER.blocks||
 /* 작업 폴더에 _작업중.json · _나.json 을 내려 둔다 — 팀원 작업 폴더는 git이 아니라서, Claude가 이 두 파일로 「내 작업 영역인지」 확인한다(CLAUDE.md) */
 async function gMirror(){ if(!GDIR || !(await gPerm())) return; try{ const m={...GLOCKS}; delete m.__sha; await gWrite(LOCKF, TE.encode(JSON.stringify(m,null,1)+'\n')); if(GH.me) await gWrite(MEF, TE.encode(JSON.stringify({login:GH.me.login, name:GH.me.name||GH.me.login, at:new Date().toISOString()},null,1)+'\n')); }catch(e){} }
 async function gLocks(){ try{ const r=await gh(R('/contents/'+enc(LOCKF)+'?ref='+encodeURIComponent(GH.cfg.branch))); GLOCKS=JSON.parse(TD.decode(b64dec(r.content))||'{}'); GLOCKS.__sha=r.sha; gMirror(); }catch(e){ GLOCKS={}; } return GLOCKS; }
+/* ── 영역 상태 (12/23 Ray) ──
+   대기 · 작업중 · 기획완료 · 핸드오프 · 개발중 · 온에어. 작업중 = 누가 그 영역을 「수정」(작업 중 표시)하는 동안 자동, 풀리면 고른 상태로 돌아간다.
+   나머지 다섯은 영역 개요에서 고른다 → 저장소 맨 위 _상태.json {"W100": {s, who, name, at, log:[{s, from, who, name, at}]}} (최신이 위) */
+const STS=['대기','작업중','기획완료','핸드오프','개발중','온에어'], STSEL=STS.filter(s=>s!=='작업중');
+let GSTAT={}, GLKLOG=[], STH='';   // STH = 상태 이력을 펼친 영역
+const stSaved = a => (GSTAT[a]&&GSTAT[a].s) || '대기';
+const stOf = a => lockOf(a) ? '작업중' : stSaved(a);
+const stCls = s => 'st'+STS.indexOf(s);
+const stBadge = a => { const s=stOf(a); return `<span class="stb ${stCls(s)}" title="${s==='작업중'?lkName(lockOf(a))+' 작업 중 — 끝나면 '+stSaved(a):''}">${s}</span>`; };
+async function gStats(){ try{ const r=await gh(R('/contents/'+enc(STF)+'?ref='+encodeURIComponent(GH.cfg.branch))); GSTAT=JSON.parse(TD.decode(b64dec(r.content))||'{}'); GSTAT.__sha=r.sha; }catch(e){ GSTAT={}; } return GSTAT; }
+async function gSetStat(a, s){
+  if(!GH.tok || !GH.me) return vtoast('토큰을 넣어야 상태를 바꿀 수 있습니다');
+  const me=meId(), nm=GH.me.name||me;
+  for(let t=0;t<3;t++){
+    await gStats(); const sha=GSTAT.__sha, m={...GSTAT}; delete m.__sha;
+    const prev=(m[a]&&m[a].s)||'대기'; if(prev===s) return vtoast(a+' 영역은 이미 '+s+'입니다');
+    const at=new Date().toISOString(), log=[{s, from:prev, who:me, name:nm, at}, ...((m[a]&&m[a].log)||[])].slice(0,200);
+    m[a]={s, who:me, name:nm, at, log};
+    try{ const r=await gh(R('/contents/'+enc(STF)),{method:'PUT', body:{message:`상태 ${a}: ${prev} → ${s}`, content:b64enc(TE.encode(JSON.stringify(m,null,1)+'\n')), branch:GH.cfg.branch, ...(sha?{sha}:{})}});
+      GSTAT={...m, __sha:r.content.sha}; drawList(); arDraw(); if(typeof lgDraw==='function' && $('#lmod').classList.contains('on')) lgDraw();
+      return vtoast(`${a} 상태: ${prev} → ${s}`+(lockOf(a)?' (작업 중이 끝나면 이 상태로 보입니다)':'')); }
+    catch(e){ if(e.status!==409 && e.status!==422) return alert(e.message); }
+  }
+  alert('상태를 저장하지 못했습니다. 잠시 뒤 다시 하십시오');
+}
+// 작업 중 표시 커밋(「작업 시작 A · B / 작업 끝 C」 · 「작업 가져오기 A (x → y)」)에서 작업중 이력을 읽는다
+function lkParse(c){
+  const first=(c.commit.message||'').split('\n')[0], who=(c.author&&c.author.login)||c.commit.author.name, date=c.commit.author.date, out=[];
+  for(const part of first.split(' / ')){
+    let m=part.match(/^작업 (시작|끝) (.+)$/);
+    if(m){ for(const a of m[2].split(/\s*·\s*/)) if(/^[A-Z]{1,2}\d00$/.test(a)) out.push({a, k:m[1], who, date}); continue; }
+    m=part.match(/^작업 가져오기 ([A-Z]{1,2}\d00)/); if(m) out.push({a:m[1], k:'가져오기', who, date});
+  }
+  return out;
+}
+function stHist(a){   // 상태 바꾼 이력 + 작업 시작 · 끝 + 올린 버전, 최신이 위
+  const ev=[];
+  for(const x of ((GSTAT[a]&&GSTAT[a].log)||[])) ev.push({at:x.at, who:x.name||x.who, t:`<b class="${stCls(x.s)}">${gEsc(x.s)}</b>`, d:gEsc(x.from)+' → '+gEsc(x.s)});
+  for(const x of GLKLOG.filter(x=>x.a===a)) ev.push({at:x.date, who:x.who, t:'<b class="st1">작업중</b>', d:x.k==='끝'?'작업 중 표시 풂':x.k==='가져오기'?'작업 가져옴':'작업 시작'});
+  for(const h of arInfo(a).log.filter(h=>h.v && h.v!=='최초')) ev.push({at:h.date, who:h.who, t:'<b>'+gEsc(h.v)+'</b>', d:'올림 — '+gEsc(h.title)});
+  return ev.sort((x,y)=>String(y.at).localeCompare(String(x.at)));
+}
+function stBlock(a){   // 영역 개요 「상태」 — 지금 상태 · 고르기 · 자세히 보기(이력)
+  const L=(typeof LEDGER!=='undefined'&&LEDGER&&(LEDGER.blocks||[]).find(x=>x.id===a))||null, can=GH.tok&&GH.me&&!(L&&(L.fix==='가안'||L.fix==='폐기'));
+  const cur=stOf(a), sv=stSaved(a), lk=lockOf(a), g=GSTAT[a];
+  const btns=STSEL.map(s=>`<button class="${s===sv?'on '+stCls(s):''}" ${can?`onclick="gSetStat('${a}','${s}')"`:'disabled'}>${s}</button>`).join('');
+  const note = lk ? `<span class="stn">${gEsc(lkName(lk))} 작업 중이라 「작업중」으로 보입니다 — 작업이 끝나면 고른 상태(${sv})로 돌아갑니다</span>` : g&&g.at ? `<span class="stn">${gWhen(g.at)} · ${gEsc(g.name||g.who)}</span>` : '';
+  const ev=STH===a?stHist(a):null;
+  return `<div class="avt">상태</div><div class="avst"><span class="stb ${stCls(cur)}">${cur}</span><span class="stsel">${btns}</span><button class="stm" onclick="STH=STH==='${a}'?'':'${a}';arPage()">${ev?'접기':'자세히 보기'}</button></div>${note?`<div class="stnw">${note}</div>`:''}
+    ${ev?`<div class="sth">${ev.length?ev.map(x=>`<div class="sr"><span class="shw">${gWhen(x.at)}</span><span class="shs">${x.t}</span><span class="shd">${x.d}</span><span class="shu">${gEsc(x.who||'')}</span></div>`).join(''):'<p class="ave">아직 바꾼 이력이 없습니다.</p>'}</div>`:''}`;
+}
 async function gLock(a, off){   // off = 올리지 않고 표시만 풀기
   if(!GH.tok || !GH.me) return vtoast('토큰을 넣어야 작업 중 표시를 할 수 있습니다');
   const me=meId();
@@ -651,6 +721,7 @@ async function gHist(){
   try{ const head=await gHead(); if(head===GHB && GHIST) return;
     const out=[]; for(let pg=1;pg<=3;pg++){ const r=await gh(R('/commits?sha='+encodeURIComponent(GH.cfg.branch)+'&per_page=100&page='+pg)); out.push(...r); if(r.length<100) break; }
     GHIST=out.map(hParse).filter(h=>Object.keys(h.tags).length||h.also.length); GHB=head;
+    GLKLOG=out.flatMap(lkParse); await gStats();
     const root=out[out.length-1]; GROOT=null;
     if(root && !(root.parents||[]).length){ try{ const t=await gTree(root.sha); GROOT={...hParse(root), areas:new Set(Object.keys(t).map(areaOfFile).filter(Boolean))}; }catch(e){} } }
   catch(e){ return; }
@@ -694,7 +765,7 @@ function arDraw(){
   const log=I.log.map(h=> h.v
     ? `<div class="lg"><div class="lh"><b>${gEsc(h.v)}</b><span>${gWhen(h.date)} · ${gEsc(h.who)}</span></div><p>${gEsc(h.title)}</p>${h.also.length?`<p class="al">함께 바뀐 화면: ${h.also.map(gEsc).join(' · ')}</p>`:''}</div>`
     : `<div class="lg fx"><div class="lh"><b>↳ ${gEsc(h.from)}에서 함께 수정</b><span>${gWhen(h.date)} · ${gEsc(h.who)}</span></div><p>${h.scr.map(gEsc).join(' · ')} — ${gEsc(h.title)}</p></div>`).join('');
-  p.innerHTML=`<div class="ah"><span class="sid">${a}</span><b>${gEsc(blkName(a)||'영역')}</b><em>${gEsc(I.ver)}</em></div><div class="ai">${ids.join(' · ')||'화면 없음'}</div>
+  p.innerHTML=`<div class="ah"><span class="sid">${a}</span><b>${gEsc(blkName(a)||'영역')}</b>${stBadge(a)}<em>${gEsc(I.ver)}</em></div><div class="ai">${ids.join(' · ')||'화면 없음'}</div>
     <div class="as">${st}</div><div class="at">수정이력</div>${log||`<p class="ae">${GHIST?'아직 없습니다. 올릴 때 버전이 붙습니다.':'불러오는 중…'}</p>`}`;
 }
 document.addEventListener('click', e=>{ if(APA && !e.target.closest('#apop')) arClose(); });
@@ -722,6 +793,7 @@ function arPage(){
   el.innerHTML=`<div class="${pv?'avg':''}">${pv}<div class="avbox"><div class="avh"><span class="sid">${a}</span><b>${gEsc(blkName(a)||'영역')}</b><em>${gEsc(I.ver)}</em></div>
     ${m?`<div class="avm"><span class="sid">${m.id}</span>${gEsc(m.name||'')}<small>${m.id===a?'대표 화면':'첫 화면'}</small><button onclick="go('${m.id}')">화면 열기 ›</button></div>`:''}
     ${st?`<div class="avs">${st}</div>`:''}
+    ${GITM?stBlock(a):''}
     <div class="avt">기능 설명</div>${desc.length?`<ul class="avd">${desc.map(x=>`<li>${x}</li>`).join('')}</ul>`:`<p class="ave">아직 없습니다. 화면 폴더의 <code>_영역/${a}.js</code>에 적습니다 — <code>area('${a}', { desc: ['…'] });</code></p>`}
     ${GITM?`<div class="avt">수정이력</div>${log?`<div class="avl">${PAST&&PAST.a===a?`<div class="lg"><span class="lv">최신</span><span class="lt">지금 올라가 있는 내용</span><button onclick="pastExit()">최신으로 돌아가기</button></div>`:''}${log}</div>`:`<p class="ave">${GHIST?'아직 없습니다. 올릴 때 버전이 붙습니다.':'불러오는 중…'}</p>`}`:''}</div></div>`;
   if(m){ $('#narea .pvc').appendChild(prevEl(m)); arFit(); setTimeout(arFit, 60); }   // 스크롤바가 생기며 폭이 바뀌면 다시 맞춤
@@ -1656,7 +1728,7 @@ function lgDraw(){
       const fixd = g==='공통', open = fixd || LGX.has(a.code) || (q && !hitA);   // 12/23 Ray: 공통(W · P)은 100번대 영역까지 늘 펼침
       rows+=`<tr class="ar ${open?'on':''} ${GAN(a)?'ga':''} ${fixd?'fixd':''}" ${fixd?'':`onclick="lgTog('${a.code}')"`}><td>${fixd?'<i class="car" style="visibility:hidden">▾</i>':`<i class="car ${open?'':'off'}">▾</i>`}<span class="ac">${hq(a.code)}</span></td><td>${hq(a.name||'')}${a.mean?`<em class="mn">${hq(a.mean)}</em>`:''}${ganB(a)}</td><td>${hq(a.cnts||'')}</td><td class="nt" title="${hq(a.note||'')}">${hq(a.note||'')}</td></tr>`;   // 코드 줄 = 이름 · 컨텐츠ID · 설명 (개수는 펼치면 보이므로 뺌)
       if(open) rows+=`<tr class="sub"><td colspan="4">${(q&&!hitA?hb:bs).length?`<table class="gt lt in"><tr class="th"><td>영역</td><td>이름</td><td>주담당</td><td>업무코드</td><td>상태</td><td>최신 수정일자</td><td>수정자</td></tr>${(q&&!hitA?hb:bs).filter(b=>LGF==='전체'||(LGF==='가안')===GAN(b)).map(b=>{ const kids=scs.filter(x=>blk(x.id)===b.id);
-        return `<tr class="${GAN(b)?'ga':''}" onclick="lgGo('${b.id}')"><td><span class="sid">${b.id}</span></td><td>${hq(b.name||'')}${ganB(b)}</td><td>${hq(b.owner||'')}</td><td>${hq(b.work||'')}</td><td>${hq(b.status||'')}</td>${arLastTd(b.id)}</tr>`; }).join('')}</table>`:'<p class="gstat">등록된 영역 없음 — 일을 시작할 때 Ray가 정합니다</p>'}</td></tr>`;
+        return `<tr class="${GAN(b)?'ga':''}" onclick="lgGo('${b.id}')"><td><span class="sid">${b.id}</span></td><td>${hq(b.name||'')}${ganB(b)}</td><td>${hq(b.owner||'')}</td><td>${hq(b.work||'')}</td><td>${GITM && !GAN(b) && b.fix!=='폐기' ? stBadge(b.id) : hq(b.status||'')}</td>${arLastTd(b.id)}</tr>`; }).join('')}</table>`:'<p class="gstat">등록된 영역 없음 — 일을 시작할 때 Ray가 정합니다</p>'}</td></tr>`;
     }
     if(rows) h+=`<div class="gsec"><h4>${hq(g)}</h4><table class="gt la"><tr class="th"><td>코드</td><td>이름</td><td>컨텐츠ID</td><td>설명</td></tr>${rows}</table></div>`;
   }
