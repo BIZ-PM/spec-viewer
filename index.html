@@ -2011,7 +2011,9 @@ function setZ(z,i){ const b=baseOf(scr(CUR)), zn=b.zones.find(x=>x.z===z); ZS[b.
 function setP(i){ const s=scr(CUR); PS[s.id]=s.cases[i][0]; render(); }
 function resetZ(){ const b=baseOf(scr(CUR)); for(const z of (b.zones||[])) delete ZS[b.id+'.'+z.z]; render(); }
 function allOff(){ const b=baseOf(scr(CUR)); for(const z of (b.zones||[])) if(z.w) ZS[b.id+'.'+z.z]='OFF'; render(); }
-function togDesign(){ if(!SCREENS.length) return; DES=!DES; render(); }
+function togDesign(){ if(!SCREENS.length) return; DES=!DES;
+  if(DES){ $('#nwrap').classList.remove('r-off'); if(KEY) ls.set('roff',false); }   // 12/23 Ray: 설계를 켜면 접어 둔 DESCRIPTION 칸도 펼친다
+  render(); }
 function togFull(on){ if(!SCREENS.length) return; const c=document.body.classList; c.toggle('full', on===undefined?!c.contains('full'):on); fit(); window.scrollTo({top:0}); }
 function togSide(k){ const w=$('#nwrap'); w.classList.toggle(k+'-off'); if(KEY) ls.set(k+'off', w.classList.contains(k+'-off')); fit(); }
 // F5 · Ctrl+R = 페이지를 새로 열지 않고 「다시 읽기」 (권한을 다시 묻지 않음). Ctrl+F5 · Ctrl+Shift+R = 진짜 새로고침
