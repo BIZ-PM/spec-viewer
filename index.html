@@ -499,8 +499,9 @@ const GCF={};   // 둘 다 고친 파일 → 'theirs'(받은 것으로) · 'mine
 const LOCKF='_작업중.json';
 const MEF='_나.json';
 const STF='_상태.json';
-const MKF='_마크.json';   // 마크(개편 이름 → 영역별 버전) + 달고 뗀 이력 — 뷰어 수정이력에서 단다. 받기 · 올리기 대상 아님   // 영역 상태(대기 · 기획완료 · 핸드오프 · 개발중 · 온에어) + 바꾼 이력 — 뷰어 영역 개요에서 고른다. 받기 · 올리기 대상 아님   // 작업 폴더에 내려 두는 내 GitHub 아이디(Claude가 읽음) — 올리기 대상 아님
-const GSKIP = p => /(^|\/)\.git(\/|$)/.test(p) || p===LOCKF || p===MEF || p===STF || p===MKF || /\.crswap$/i.test(p) ||   // .crswap = 크롬이 파일 쓸 때 잠깐 만드는 임시 파일
+const MKF='_마크.json';
+const NOTEF='_바꾼내용.txt';   // 12/23 Ray: Claude가 화면을 고칠 때 한 줄씩 남기는 메모 → 올리기 · 저장 메시지 칸을 채운다. 올리면 비운다. 올리기 대상 아님   // 마크(개편 이름 → 영역별 버전) + 달고 뗀 이력 — 뷰어 수정이력에서 단다. 받기 · 올리기 대상 아님   // 영역 상태(대기 · 기획완료 · 핸드오프 · 개발중 · 온에어) + 바꾼 이력 — 뷰어 영역 개요에서 고른다. 받기 · 올리기 대상 아님   // 작업 폴더에 내려 두는 내 GitHub 아이디(Claude가 읽음) — 올리기 대상 아님
+const GSKIP = p => /(^|\/)\.git(\/|$)/.test(p) || p===LOCKF || p===MEF || p===STF || p===MKF || p===NOTEF || /\.crswap$/i.test(p) ||   // .crswap = 크롬이 파일 쓸 때 잠깐 만드는 임시 파일
   /(^|\/)(desktop\.ini|Thumbs\.db|\.DS_Store)$/i.test(p) || /(^|\/)~\$/.test(p);
 const gKey = () => GH.cfg.repo+'@'+GH.cfg.branch;
 const gPre = () => { const r=(GH.cfg.root||'').replace(/^\/+|\/+$/g,''); return r ? r+'/' : ''; };
@@ -1220,8 +1221,14 @@ async function gPickDir(){
   GDIR=d; await gPut('dir:'+gKey(), d); await gReread(); gDraw(); gCheck();
 }
 async function gDropDir(){ if(!confirm('작업 폴더 연결을 뺄까요? (폴더 안 파일은 그대로 둡니다)')) return; GDIR=null; GST=null; await gDel('dir:'+gKey()); await gReread(); gDraw(); }
+let GNOTE='';
+async function gReadNote(){ if(!GDIR) return ''; try{ const h=await GDIR.getFileHandle(NOTEF); const s=await (await h.getFile()).text(); return s.split(/\r?\n/).map(x=>x.replace(/^[-*·\s]+/,'').trim()).filter(Boolean).join(' · '); }catch(e){ return ''; } }
+function gAutoMsg(P){   // 메모가 없을 때: 바뀐 화면 목록으로 (예: P301 회사 선택 수정 · P310 전체 앱 추가)
+  const out=[]; for(const a of [...P.primary, ...P.also]) for(const x of (P.by[a]||[])){ const id=scrOf(x.p), s=scr(id), nm=(s&&s.name)||(/^_영역/.test(x.p.split('/').slice(-2,-1)[0]||'')?'기능 설명':''); out.push(`${id}${nm?' '+nm:''} ${x.k==='new'?'추가':x.k==='del-mine'?'삭제':'수정'}`); }
+  return out.join(' · ');
+}
 async function gCheck(){ if(!GDIR) return; if(!(await gPerm())){ try{ await GDIR.requestPermission({mode:'readwrite'}); }catch(e){} if(!(await gPerm())) return gDraw('<span class="e">폴더 사용 권한을 허용해야 합니다.</span>'); }
-  try{ GERR=''; await gStatus(); }catch(e){ GERR=e.message; } gChip(); gDraw(); }
+  try{ GERR=''; await gStatus(); }catch(e){ GERR=e.message; } GNOTE=await gReadNote(); gChip(); gDraw(); }
 async function gDoPull(){
   gDraw('받는 중…');
   try{ const n=await gPull(); await gLoad(); await gStatus(); gChip(); gDraw(n?'파일 '+n+'개를 받았습니다.':'받을 파일이 없습니다.'); }
@@ -1264,7 +1271,7 @@ function gPushBox(st){
     for(const x of P.other){ const lg=isLedgerP(x.p), lock=lg && meId()!==LG_OWNER;
       h+=`<label class="pr oc ${lock?'dis':''}"><input type="checkbox" ${GOPT.has(x.p)&&!lock?'checked':''} ${lock?'disabled':''} onchange="this.checked?GOPT.add(this.dataset.p):GOPT.delete(this.dataset.p);gDraw()" data-p="${gEsc(x.p)}"><small>${gEsc(x.p)}</small>${lock?' — 화면대장은 Ray만 올립니다':''}</label>`; } }
   return `<div class="pa">${h}</div>
-    <div class="grow"><input class="gmsg" id="g_msg" placeholder="${GSAVE?'저장 메모 — 예: 전체 앱 화면 초안':'바꾼 내용 — 예: 신청자 정보 문구 수정'}"><button class="gb pri" onclick="gDoPush()" ${P.n&&GH.tok?'':'disabled'}>${GSAVE?'저장':'올리기'}${P.n?' ('+P.n+')':''}</button></div>
+    <div class="grow"><input class="gmsg" id="g_msg" value="${gEsc((($('#g_msg')||{}).value)||GNOTE||gAutoMsg(P))}" title="Claude가 남긴 메모(_바꾼내용.txt) 또는 바뀐 화면 목록으로 채웠습니다 — 고쳐서 올려도 됩니다" placeholder="${GSAVE?'저장 메모 — 예: 전체 앱 화면 초안':'바꾼 내용 — 예: 신청자 정보 문구 수정'}"><button class="gb pri" onclick="gDoPush()" ${P.n&&GH.tok?'':'disabled'}>${GSAVE?'저장':'올리기'}${P.n?' ('+P.n+')':''}</button></div>
     ${!GSAVE&&(P.mine.length||idle.length)?`<label class="pchk"><input type="checkbox" id="g_rel" checked>올리면서 작업 끝내기 (${[...P.mine, ...idle].join(' · ')} 작업 중 표시 풀기${idle.length?' — 고친 게 없는 '+idle.join(' · ')+' 포함':''})</label>`:''}`;
 }
 async function gDoPush(){
@@ -1281,7 +1288,7 @@ async function gDoPush(){
     const msg=(tags?tags+' ':'')+t+(also.length?'\n\n함께 수정: '+also.join(' · '):'');
     const n=await gPush(msg, {skip:P.skip, release:rel?P.mine:[]});
     const idle=myAreas().filter(a=>!P.mine.includes(a)); if(rel && n && idle.length) await gLockSet([], idle);   // 고친 게 없는 내 영역도 작업 끝
-    GOPT.clear();
+    GOPT.clear(); if(n && GNOTE){ try{ await gRemove(NOTEF); }catch(e){} GNOTE=''; }   // 메모는 올렸으면 비운다
     await gStatus(); await gLocks(); GHB=''; gHist(); Object.keys(GCI).forEach(k=>delete GCI[k]); gChip();
     gDraw(n?(save?'작업본을 저장했습니다(파일 '+n+'개) · 작업 중 표시는 그대로':'파일 '+n+'개를 올렸습니다')+(tags?' · '+tags:'')+(rel&&P.mine.length?' · 작업 중 표시를 풀었습니다':'')+(P.blocked.length?' · 남이 작업 중인 '+P.blocked.join(' · ')+' 영역 파일은 올리지 않았습니다':'')+'.':'올릴 파일이 없습니다.');
     if(STARTED) drawList();
