@@ -338,6 +338,7 @@ body.git .lmode{display:flex}
 /* 화면대장 · 묶음 리스트 */
 .ac{display:inline-block;font:700 11px/1 ui-monospace,Consolas,monospace;color:#f0b35a;background:var(--g300);padding:3px 6px;border-radius:4px}
 .grp .ac{margin-right:2px}.grp.warn{color:#f0b35a;cursor:default}.grp.warn i{transform:none}
+.grp.fixed{cursor:default}.grp.fixed:hover{color:var(--mute)}   /* 공통 코드 줄 — 접기 없음 */
 .scr .car{flex:none;width:12px;font-style:normal;font-size:10px;color:var(--g600);text-align:center;transition:transform .15s;cursor:pointer}
 .scr .car:hover{color:var(--txt)}.scr .car.off{transform:rotate(-90deg)}.scr .car.none{visibility:hidden}
 .scr.blk{padding-left:6px;gap:6px}.scr.blk .sid{margin-right:4px}
@@ -374,7 +375,8 @@ body.git .lmode{display:flex}
 .gt.lt.in tr.th td:nth-child(1){width:80px}.gt.lt.in tr.th td:nth-child(3){width:72px}.gt.lt.in tr.th td:nth-child(4){width:84px}.gt.lt.in tr.th td:nth-child(5){width:64px}.gt.lt.in tr.th td:nth-child(6){width:104px}.gt.lt.in tr.th td:nth-child(7){width:96px}
 .gt.lt.in td.lm{color:var(--mute)}
 .gt.la tr.th td{color:var(--mute);font-weight:500;font-size:12px}
-.gt.la tr.ar{cursor:pointer}.gt.la tr.ar:hover td,.gt.la tr.ar.on td{background:var(--g50)}
+.gt.la tr.ar{cursor:pointer}.gt.la tr.ar.fixd{cursor:default}   /* 공통 코드 줄 — 접기 없음 */
+.gt.la tr.ar:hover td,.gt.la tr.ar.on td{background:var(--g50)}
 .gt.la tr.ar td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gt.la tr.ar td small{margin-left:8px;color:var(--mute);font-size:12px}
 .gt.la tr.ar .car{display:inline-block;width:14px;font-style:normal;font-size:10px;color:var(--g600);transition:transform .15s}.gt.la tr.ar .car.off{transform:rotate(-90deg)}
@@ -1481,8 +1483,10 @@ function drawTree(q, hit){
     const scs=SCREENS.filter(x=>acode(x.id)===a.code && bset.has(blk(x.id)));
     if(!scs.length) continue;   // 화면 파일이 없는 영역은 리스트에서 숨김 (화면대장에서 봄)
     if((a.group||'')!==lastG){ lastG=a.group||''; if(lastG) h+=`<div class="gsep">${hq(lastG)}</div>`; }
-    const ad=acode(curB)===a.code, av=loGet('a:'+a.code), ao=av===undefined?ad:av;
-    h+=`<button class="grp ${ao?'':'off'}" onclick="togLo('a:${a.code}',${ad})" title="${hq(a.code+(a.mean?' ('+a.mean+')':'')+' '+(a.name||'')+(a.cnts?' · '+a.cnts:''))}"><i>▾</i><span class="ac">${hq(a.code)}</span>${hq(a.name||'')}${ganB(a)}${whoIn(a.code)}<small>${scs.length}</small></button>`;
+    // 12/23 Ray: 공통(W · P)은 접지 않고 늘 펼침 — 접기 · 작업자 · 화면 수 없이 코드 이름만. 앱은 그대로
+    if(lastG==='공통'){ h+=`<div class="grp fixed" title="${hq(a.code+(a.mean?' ('+a.mean+')':'')+' '+(a.name||''))}"><span class="ac">${hq(a.code)}</span>${hq(a.name||'')}${ganB(a)}</div>`; }
+    const ad=acode(curB)===a.code, av=loGet('a:'+a.code), ao=lastG==='공통' || (av===undefined?ad:av);
+    if(lastG!=='공통')     h+=`<button class="grp ${ao?'':'off'}" onclick="togLo('a:${a.code}',${ad})" title="${hq(a.code+(a.mean?' ('+a.mean+')':'')+' '+(a.name||'')+(a.cnts?' · '+a.cnts:''))}"><i>▾</i><span class="ac">${hq(a.code)}</span>${hq(a.name||'')}${ganB(a)}${whoIn(a.code)}<small>${scs.length}</small></button>`;
     if(!ao) continue;
     for(const b of blocks.filter(b=>acode(b.id)===a.code)){
       const kids=SCREENS.filter(x=>blk(x.id)===b.id); if(!kids.length) continue;
@@ -1649,8 +1653,8 @@ function lgDraw(){
       const hitA=!q || [a.code,a.name,a.cnts,a.note].join(' ').toLowerCase().includes(q);
       const hb=bs.filter(b=>{ const kids=scs.filter(x=>blk(x.id)===b.id); return !q || hitA || [b.id,b.name,b.owner,b.work,b.status,...kids.map(x=>x.id+' '+(x.name||''))].join(' ').toLowerCase().includes(q); });
       if(q && !hitA && !hb.length) continue;
-      const open = LGX.has(a.code) || (q && !hitA);
-      rows+=`<tr class="ar ${open?'on':''} ${GAN(a)?'ga':''}" onclick="lgTog('${a.code}')"><td><i class="car ${open?'':'off'}">▾</i><span class="ac">${hq(a.code)}</span></td><td>${hq(a.name||'')}${a.mean?`<em class="mn">${hq(a.mean)}</em>`:''}${ganB(a)}</td><td>${hq(a.cnts||'')}</td><td class="nt" title="${hq(a.note||'')}">${hq(a.note||'')}</td></tr>`;   // 코드 줄 = 이름 · 컨텐츠ID · 설명 (개수는 펼치면 보이므로 뺌)
+      const fixd = g==='공통', open = fixd || LGX.has(a.code) || (q && !hitA);   // 12/23 Ray: 공통(W · P)은 100번대 영역까지 늘 펼침
+      rows+=`<tr class="ar ${open?'on':''} ${GAN(a)?'ga':''} ${fixd?'fixd':''}" ${fixd?'':`onclick="lgTog('${a.code}')"`}><td>${fixd?'<i class="car" style="visibility:hidden">▾</i>':`<i class="car ${open?'':'off'}">▾</i>`}<span class="ac">${hq(a.code)}</span></td><td>${hq(a.name||'')}${a.mean?`<em class="mn">${hq(a.mean)}</em>`:''}${ganB(a)}</td><td>${hq(a.cnts||'')}</td><td class="nt" title="${hq(a.note||'')}">${hq(a.note||'')}</td></tr>`;   // 코드 줄 = 이름 · 컨텐츠ID · 설명 (개수는 펼치면 보이므로 뺌)
       if(open) rows+=`<tr class="sub"><td colspan="4">${(q&&!hitA?hb:bs).length?`<table class="gt lt in"><tr class="th"><td>영역</td><td>이름</td><td>주담당</td><td>업무코드</td><td>상태</td><td>최신 수정일자</td><td>수정자</td></tr>${(q&&!hitA?hb:bs).filter(b=>LGF==='전체'||(LGF==='가안')===GAN(b)).map(b=>{ const kids=scs.filter(x=>blk(x.id)===b.id);
         return `<tr class="${GAN(b)?'ga':''}" onclick="lgGo('${b.id}')"><td><span class="sid">${b.id}</span></td><td>${hq(b.name||'')}${ganB(b)}</td><td>${hq(b.owner||'')}</td><td>${hq(b.work||'')}</td><td>${hq(b.status||'')}</td>${arLastTd(b.id)}</tr>`; }).join('')}</table>`:'<p class="gstat">등록된 영역 없음 — 일을 시작할 때 Ray가 정합니다</p>'}</td></tr>`;
     }
