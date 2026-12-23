@@ -383,6 +383,7 @@ body.git .lmode{display:flex}
 .wsh{display:flex;align-items:center;gap:8px;margin:2px 8px 4px;font-size:11px;font-weight:700;color:var(--g500)}
 /* 읽기 전용(12/23 Ray) — 고치는 버튼 숨김 */
 body.ro [onclick^="gLock("],body.ro [onclick^="gSetStat("],body.ro .stsel,body.ro .mkb,body.ro .mk i,body.ro .wbtns,body.ro [onclick^="wsSave("],body.ro [onclick^="wsDone("],body.ro [onclick^="wsRelease("],body.ro [onclick="gDoPush()"],body.ro .pchk,body.ro [onclick*="'edit')"]{display:none!important}
+.wgh{display:flex;align-items:center}.wgh .grp{flex:1;min-width:0}.wclr{flex:none;height:22px;margin-top:10px;padding:0 8px;border-radius:5px;font-size:11.5px;color:var(--mute)}.wclr:hover{background:var(--g300);color:var(--txt)}
 .wbtns{display:flex;gap:6px;margin:0 2px 8px}.wbtns .wdone,.wbtns .wsave{flex:1;width:auto;margin:0}
 .wsave{height:32px;border-radius:6px;border:1px solid var(--line);background:none;color:var(--txt);font-size:12.5px;font-weight:700}.wsave:hover{border-color:var(--g500);background:var(--g50)}
 .avl .lg.sv .lv{color:var(--mute);font-weight:600}.pr.svn{font-size:12.5px;color:var(--sub)}.pr.svn b{color:var(--txt)}
@@ -1736,6 +1737,7 @@ const whoIn = code => { if(!GITM) return ''; const me=meId(), ks=Object.keys(GLO
   return ns.length ? `<span class="who" title="작업 중 — ${hq(ks.map(k=>blk(k)+' '+nm(k)).join(' · '))}">${hq(ns.slice(0,2).join(' · '))}${ns.length>2?' 외 '+(ns.length-2):''}</span>` : ''; };
 // 작업장 — 내가 작업 중인 영역의 화면만 (영역마다 펼쳐서)
 // 작업장 — 수정(내가 작업 중인 영역) · 조회(참고) 두 구역, 영역마다 펼쳐서
+function wsClearView(){ const n=viewAreas().length; if(!n) return; setView([]); drawList(); vtoast('조회 영역 '+n+'개를 작업장에서 뺐습니다'); }
 function drawWs(q, hit){
   const mine=myAreas(), view=viewAreas();
   if(!mine.length && !view.length) return `<div class="wempty">작업장이 비어 있습니다.<br>고칠 영역 · 참고할 영역을 고르면 여기에 그 영역 화면만 보입니다.<br><button onclick="wsOpen()">영역 고르기</button></div>`;
@@ -1750,7 +1752,8 @@ function drawWs(q, hit){
     }
     if(!h) return '';
     const so=q || loGet('ws:'+k)!==false;
-    return `<button class="grp ${so?'':'off'}" onclick="togLo('ws:${k}',true)"><i>▾</i>${t}<small>${list.length}</small></button>`+(so?h:''); };
+    const hd=`<button class="grp ${so?'':'off'}" onclick="togLo('ws:${k}',true)"><i>▾</i>${t}<small>${list.length}</small></button>`;
+    return (k==='view'?`<div class="wgh">${hd}<button class="wclr" onclick="wsClearView()" title="조회로 넣은 영역을 작업장에서 모두 뺍니다 (이 PC에서만)">비우기</button></div>`:hd)+(so?h:''); };   // 12/23 Ray: 조회 비우기
   return (mine.length?`<div class="wbtns"><button class="wsave" onclick="wsSave()" title="버전 번호 없이 GitHub에 올립니다. 작업 중 표시는 그대로 — 중간 저장">작업본 저장</button><button class="wdone" onclick="wsDone()" title="버전을 올려 GitHub에 올리고 작업 중 표시를 풉니다">작업 완료</button></div>`:'')+(sec('edit', '수정', mine)+sec('view', '조회', view)) || '<div class="lempty">찾는 화면이 없습니다.</div>';
 }
 let LO=null;   // 영역 · 백 단위 펼침 (화면 리스트)
