@@ -777,18 +777,19 @@ async function markOpen(m){
 }
 // 12/23 Ray: 내 PC에 올리지 않은 수정이 있는 영역 — 수정이력 맨 위(올린 최신)도 「올린 버전 보기」로 볼 수 있게
 const arDirty = a => !!(GDIR && SCREENS.some(x=>blk(x.id)===a && gMod(x)));
-/* ── 비교 (12/23 Ray) — 같은 화면을 두 버전으로 좌우에. 고를 수 있는 버전 = 지금 보는 화면 · 올린 최신 · 이 영역에 마크한 버전(버전이 많아지므로 마크한 것만) ── */
+/* ── 비교 (12/23 Ray) — 같은 화면을 두 버전으로 좌우에. 고를 수 있는 버전 = 지금 보는 화면 · 이 영역 수정이력의 버전 · 저장 · 최초(마크가 있으면 이름 표시) ── */
 let CMP=null, CMPN=0; const CMPC={};
 function cmpToggle(){ CMP = CMP ? null : {L:'', R:'now'}; drawList(); }
 function cmpOpts(){
   const b=baseOf(scr(CUR)), a=blk(b.id), p=gPre()+b.file, o=[{k:'now', t:PAST&&pastOf(a)?'지금 보는 과거본':GDIR?'지금 (내 PC)':'지금'}];
-  if(GTREE[p]) o.push({k:'remote', t:'올린 최신'});
-  for(const m of mkNames()){ const x=GMARK.marks[m][a]; if(x) o.push({k:'m:'+m, t:m+' · '+x.v, sha:x.sha}); }
+  // 12/23 Ray: 마크 대신 수정이력 버전별(버전 · 저장 · 최초). 마크가 있으면 이름을 옆에
+  arInfo(a).log.filter(h=>h.v).forEach((h,i)=>{ const mk=mkOn(a,h.sha); o.push({k:'h:'+h.sha, t:`${h.v} · ${gWhen(h.date)}${i===0?' (올린 최신)':''}${h.title?' · '+h.title:''}${mk.length?' ['+mk.join(' · ')+']':''}`, sha:h.sha}); });
+  if(o.length===1 && GTREE[p]) o.push({k:'remote', t:'올린 최신'});   // 이력이 아직 없을 때
   return o;
 }
 async function cmpCode(k){   // 그 버전의 이 화면 파일 원문 (없으면 '')
   const b=baseOf(scr(CUR)), a=blk(b.id), p=gPre()+b.file, key=k+'@'+p+'@'+GHEAD; if(key in CMPC) return CMPC[key];
-  let sha=''; if(k==='remote') sha=GTREE[p]||''; else if(k.startsWith('m:')){ const x=GMARK.marks[k.slice(2)]&&GMARK.marks[k.slice(2)][a]; if(x){ const tr=await gTree(x.sha); sha=tr[p]||''; } }
+  let sha=''; if(k==='remote') sha=GTREE[p]||''; else if(k.startsWith('h:')){ const tr=await gTree(k.slice(2)); sha=tr[p]||''; }
   return CMPC[key] = sha ? TD.decode(await gBlob(sha)) : '';
 }
 function cmpEval(code, file){   // 화면 파일 원문 → 화면 정의 (화면 목록은 건드리지 않음)
@@ -812,10 +813,10 @@ function cmpPaint(side, o, msg){
 async function cmpDraw(){
   const st=$('.nstage'), el=$('#ncmp'); if(!CMP || !el) return; st.classList.add('cmp');
   const b=baseOf(scr(CUR)), os=cmpOpts();
-  if(!CMP.L || !os.some(x=>x.k===CMP.L)) CMP.L=(os.find(x=>x.k.startsWith('m:'))||os.find(x=>x.k==='remote')||os[0]).k;
+  if(!CMP.L || !os.some(x=>x.k===CMP.L)){ const hs=os.filter(x=>x.k!=='now'); CMP.L=(arDirty(blk(b.id))||PAST ? hs[0] : hs[1]||hs[0] || os[0]).k; }   // 기본: 내 PC에 고친 게 있으면 올린 최신, 아니면 그 앞 버전
   if(!os.some(x=>x.k===CMP.R)) CMP.R='now';
   const sel=side=>`<select onchange="CMP.${side}=this.value;cmpDraw()">${os.map(x=>`<option value="${gEsc(x.k)}" ${CMP[side]===x.k?'selected':''}>${gEsc(x.t)}</option>`).join('')}</select>`;
-  const tip = os.some(x=>x.k.startsWith('m:')) ? '' : '<span class="cmpn">이 영역에 마크한 버전이 없습니다 — 영역 개요 수정이력에서 「마크」를 달면 여기서 고를 수 있습니다</span>';
+  const tip = os.length>1 ? '' : '<span class="cmpn">아직 올라간 버전이 없습니다</span>';
   el.innerHTML=`<div class="cmpt"><b>${b.id}</b> ${gEsc(b.name||'')}${b.id!==CUR?' <small>(패널은 상위 화면으로 비교)</small>':''}${tip}</div>
     <div class="cmpg"><div class="cmpc" id="cmpL"><div class="cmph">왼쪽 ${sel('L')}</div><div class="cmpv"><p class="cmpe">불러오는 중…</p></div></div>
     <div class="cmpc" id="cmpR"><div class="cmph">오른쪽 ${sel('R')}</div><div class="cmpv"><p class="cmpe">불러오는 중…</p></div></div></div>`;
@@ -1767,7 +1768,7 @@ function drawList(){
   $('#bbar').innerHTML = `<span class="dt"><i></i><i></i><i></i></span><button onclick="back()" title="뒤로 (Backspace)" ${PROTO_ON()&&HIST.length?'':'disabled'}>←</button><button onclick="reread()" title="다시 읽기 (F5)">↻</button><span class="url">${url?url:`<span class="sid">${s.id}</span>${s.name||''}<small>${s.sub||(s.parent?s.parent+' 위에 뜨는 패널':'')}</small>`}</span>${GITM?'<span class="ginfo" id="ginfo"></span>':''}`;
   if(GITM && !AREAV && !pastOf(blk(CUR))) gInfo();   // 과거본 화면에서는 최신 정보(버전 · 마지막 수정)를 숨김
   if(PAST && !AREAV){ $('#bbar').insertAdjacentHTML('beforeend', pastBadge()); }
-  if(GITM && !AREAV) $('#bbar').insertAdjacentHTML('beforeend', `<button class="cmpb ${CMP?'on':''}" onclick="cmpToggle()" title="같은 화면을 버전 두 개로 나란히 비교 (마크한 버전 · 올린 최신 · 지금)">${CMP?'비교 닫기':'비교'}</button>`);
+  if(GITM && !AREAV) $('#bbar').insertAdjacentHTML('beforeend', `<button class="cmpb ${CMP?'on':''}" onclick="cmpToggle()" title="같은 화면을 버전 두 개로 나란히 비교 (수정이력 버전 · 저장 · 지금)">${CMP?'비교 닫기':'비교'}</button>`);
   if(CMP && !AREAV) cmpDraw(); else $('.nstage').classList.remove('cmp');
   $('.nstage').classList.toggle('pastcur', !!(!AREAV && pastOf(blk(CUR))));
   mkBar();
