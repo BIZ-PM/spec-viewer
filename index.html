@@ -381,6 +381,9 @@ body.git .lmode{display:flex}
 .scr .who{flex:none;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:600;color:#f0b35a}.scr .who.me{color:#5EE0A0}
 .grp .who{margin-left:6px;font-size:11px;font-weight:600;color:#f0b35a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wsh{display:flex;align-items:center;gap:8px;margin:2px 8px 4px;font-size:11px;font-weight:700;color:var(--g500)}
+.wbtns{display:flex;gap:6px;margin:0 2px 8px}.wbtns .wdone,.wbtns .wsave{flex:1;width:auto;margin:0}
+.wsave{height:32px;border-radius:6px;border:1px solid var(--line);background:none;color:var(--txt);font-size:12.5px;font-weight:700}.wsave:hover{border-color:var(--g500);background:var(--g50)}
+.avl .lg.sv .lv{color:var(--mute);font-weight:600}.pr.svn{font-size:12.5px;color:var(--sub)}.pr.svn b{color:var(--txt)}
 .wdone{display:block;width:calc(100% - 4px);margin:0 2px 8px;height:32px;border-radius:6px;border:1px solid #2E9E62;background:rgba(46,158,98,.12);color:#5EE0A0;font-size:12.5px;font-weight:700}.wdone:hover{background:#2E9E62;color:#fff}
 .wempty{margin:24px 12px;text-align:center;font-size:12.5px;color:var(--mute);line-height:1.7}
 .wempty button{margin-top:10px;height:32px;padding:0 14px;border-radius:6px;background:var(--p500);color:#fff;font-weight:700}
@@ -718,7 +721,7 @@ function stHist(a){   // 상태 바꾼 이력 + 작업 시작 · 끝 + 올린 �
   for(const x of ((GSTAT[a]&&GSTAT[a].log)||[])) ev.push({at:x.at, who:x.name||x.who, t:`<b class="${stCls(x.s)}">${gEsc(x.s)}</b>`, d:gEsc(x.from)+' → '+gEsc(x.s)});
   for(const x of GLKLOG.filter(x=>x.a===a)) ev.push({at:x.date, who:x.who, t:'<b class="st1">작업중</b>', d:x.k==='끝'?'작업 중 표시 풂':x.k==='가져오기'?'작업 가져옴':'작업 시작'});
   for(const x of (GMARK.log||[]).filter(x=>x.a===a)) ev.push({at:x.at, who:x.name||x.who, t:'<b>마크</b>', d:'「'+gEsc(x.m)+'」 '+(x.act==='옮기기'?gEsc(x.from)+' → '+gEsc(x.v):gEsc(x.v)+' '+x.act)});
-  for(const h of arInfo(a).log.filter(h=>h.v && h.v!=='최초')) ev.push({at:h.date, who:h.who, t:'<b>'+gEsc(h.v)+'</b>', d:'올림 — '+gEsc(h.title)});
+  for(const h of arInfo(a).log.filter(h=>h.v && h.v!=='최초')) ev.push({at:h.date, who:h.who, t:'<b>'+gEsc(h.v)+'</b>', d:(h.save?'작업본 저장 — ':'올림 — ')+gEsc(h.title)});
   return ev.sort((x,y)=>String(y.at).localeCompare(String(x.at)));
 }
 function stBlock(a){   // 영역 개요 「상태」 — 지금 상태 · 고르기 · 자세히 보기(이력)
@@ -857,13 +860,14 @@ function hParse(c){
   const msg=c.commit.message||'', first=msg.split('\n')[0], tags={}; let m; TAGRE.lastIndex=0;
   while((m=TAGRE.exec(first))) tags[m[1]]=m[2];
   const al=(msg.match(/함께 수정\s*:\s*(.+)/)||[])[1], also=al?al.split(/[\s,·]+/).filter(x=>/^[A-Z]{1,2}\d{3}$/.test(x)):[];
-  return {sha:c.sha, date:c.commit.author.date, who:(c.author&&c.author.login)||c.commit.author.name, title:first.replace(/^(\s*\[[^\]]*\])+\s*/,''), tags, also};
+  const saves=[...first.matchAll(/\[([A-Z]{1,2}\d00) 저장\]/g)].map(x=>x[1]);   // 12/23 Ray: 작업본 저장 = [P300 저장] — 버전 번호 없음
+  return {saves, sha:c.sha, date:c.commit.author.date, who:(c.author&&c.author.login)||c.commit.author.name, title:first.replace(/^(\s*\[[^\]]*\])+\s*/,''), tags, also};
 }
 async function gHist(){
   if(!GITM) return;
   try{ const head=await gHead(); if(head===GHB && GHIST) return;
     const out=[]; for(let pg=1;pg<=3;pg++){ const r=await gh(R('/commits?sha='+encodeURIComponent(GH.cfg.branch)+'&per_page=100&page='+pg)); out.push(...r); if(r.length<100) break; }
-    GHIST=out.map(hParse).filter(h=>Object.keys(h.tags).length||h.also.length); GHB=head;
+    GHIST=out.map(hParse).filter(h=>Object.keys(h.tags).length||h.also.length||h.saves.length); GHB=head;
     GLKLOG=out.flatMap(lkParse); await gStats(); await gMarks();
     const root=out[out.length-1]; GROOT=null;
     if(root && !(root.parents||[]).length){ try{ const t=await gTree(root.sha); GROOT={...hParse(root), areas:new Set(Object.keys(t).map(areaOfFile).filter(Boolean))}; }catch(e){} } }
@@ -877,6 +881,7 @@ function arInfo(a){   // ver = 지금 버전 · fx = 지금 버전 뒤로 다른
   const log=[]; let ver='', fx=0, own=false;
   for(const h of (GHIST||[])){
     if(h.tags[a]){ log.push({...h, v:h.tags[a]}); if(!ver || vCmp(h.tags[a],ver)>0) ver=h.tags[a]; own=true; continue; }
+    if((h.saves||[]).includes(a)){ log.push({...h, v:'저장', save:true}); continue; }   // 작업본 저장 — 버전 계산에 안 씀
     const s=h.also.filter(x=>blk(x)===a); if(!s.length) continue;
     log.push({...h, from:Object.entries(h.tags).map(([k,v])=>k+' '+v).join(' · ')||'다른 작업', scr:s}); if(!own) fx++;
   }
@@ -932,7 +937,7 @@ function arPage(){
     else st=`<span>작업 중인 사람 없음</span>${GH.tok&&GH.me?`<button onclick="gLock('${a}')">작업 시작</button>`:''}`;
   }
   const log=I.log.map((h,i)=>{ const on=pastOf(a) && pastOf(a).sha===h.sha, lab=h.v||('↳ '+h.from), mks=h.v?mkOn(a,h.sha):[];
-    return `<div class="lg ${h.v?'':'fx'} ${on?'on':''}"><span class="lv">${gEsc(h.v||'함께 수정')}${mks.length?`<span class="mks">${mks.map(m=>`<span class="mk" title="마크 — ${gEsc(GMARK.marks[m][a].name||'')} · ${gWhen(GMARK.marks[m][a].at)}">${gEsc(m)}${GH.tok?`<i data-m="${gEsc(m)}" onclick="event.stopPropagation();mkOff(this.dataset.m,'${a}')" title="마크 떼기">×</i>`:''}</span>`).join('')}</span>`:''}</span><span class="lt">${h.v?'':gEsc(h.from)+'에서 · '+h.scr.map(gEsc).join(' · ')+' — '}${gEsc(h.title)}${h.v&&h.also.length?`<small>함께 바뀐 화면: ${h.also.map(gEsc).join(' · ')}</small>`:''}</span>${h.v&&GH.tok?`<button class="mkb" onclick="mkAdd('${a}','${h.sha}','${gEsc(h.v)}')" title="이 버전에 마크(개편 이름) 달기">마크</button>`:''}<span class="lw">${gWhen(h.date)} · ${gEsc(h.who)}</span>${on?'<span class="now">보는 중</span>':i===0&&!PAST&&!arDirty(a)?'<span class="now">최신</span>':`<button onclick="pastOpen('${a}','${h.sha}','${gEsc(lab)}','${gWhen(h.date)}')" title="${i===0?'내 PC에서 고친 것 말고 GitHub에 올라가 있는 이 버전':''}">${i===0?'올린 버전 보기':'이 버전 보기'}</button>`}</div>`; }).join('');
+    return `<div class="lg ${h.v?'':'fx'} ${h.save?'sv':''} ${on?'on':''}"><span class="lv">${gEsc(h.v||'함께 수정')}${mks.length?`<span class="mks">${mks.map(m=>`<span class="mk" title="마크 — ${gEsc(GMARK.marks[m][a].name||'')} · ${gWhen(GMARK.marks[m][a].at)}">${gEsc(m)}${GH.tok?`<i data-m="${gEsc(m)}" onclick="event.stopPropagation();mkOff(this.dataset.m,'${a}')" title="마크 떼기">×</i>`:''}</span>`).join('')}</span>`:''}</span><span class="lt">${h.v?'':gEsc(h.from)+'에서 · '+h.scr.map(gEsc).join(' · ')+' — '}${gEsc(h.title)}${h.v&&h.also.length?`<small>함께 바뀐 화면: ${h.also.map(gEsc).join(' · ')}</small>`:''}</span>${h.v&&GH.tok?`<button class="mkb" onclick="mkAdd('${a}','${h.sha}','${gEsc(h.save?'저장 '+gWhen(h.date):h.v)}')" title="이 버전에 마크(개편 이름) 달기">마크</button>`:''}<span class="lw">${gWhen(h.date)} · ${gEsc(h.who)}</span>${on?'<span class="now">보는 중</span>':i===0&&!PAST&&!arDirty(a)?'<span class="now">최신</span>':`<button onclick="pastOpen('${a}','${h.sha}','${gEsc(lab)}','${gWhen(h.date)}')" title="${i===0?'내 PC에서 고친 것 말고 GitHub에 올라가 있는 이 버전':''}">${i===0?'올린 버전 보기':'이 버전 보기'}</button>`}</div>`; }).join('');
   const m=arMain(a), pv=m?`<div class="avpv"><div class="pvc ${pastOf(a)?'past':''}"></div></div>`:'';   // 대표 화면 미리보기 — 보기만(누르지 않음)
   el.innerHTML=`<div class="${pv?'avg':''}">${pv}<div class="avbox"><div class="avh"><span class="sid">${a}</span><b>${gEsc(blkName(a)||'영역')}</b><em>${gEsc(I.ver)}</em></div>
     ${m?`<div class="avm"><span class="sid">${m.id}</span>${gEsc(m.name||'')}<small>${m.id===a?'대표 화면':'첫 화면'}</small><button onclick="go('${m.id}')">화면 열기 ›</button></div>`:''}
@@ -1086,6 +1091,11 @@ async function areaSync(areas){
   }catch(e){ return '최신 확인 실패: '+e.message; }
 }
 // 작업 완료 — 작업 폴더가 있으면 올리기 창(작업 끝내기 체크된 채), 없으면 작업 중 표시만 모두 풀기
+async function wsSave(){
+  if(!GH.tok || !GH.me) return vtoast('토큰을 넣어야 합니다');
+  if(!GDIR) return vtoast('작업 폴더를 연결해야 저장할 수 있습니다');
+  gOpen(true); setTimeout(()=>{ const m=$('#g_msg'); if(m){ m.focus(); m.scrollIntoView({block:'center'}); } }, 400);
+}
 async function wsDone(){
   if(!GH.tok || !GH.me) return vtoast('토큰을 넣어야 합니다');
   if(!GDIR) return wsRelease();
@@ -1131,7 +1141,8 @@ async function gInfo(){
 }
 
 /* ── 연동 창 ── */
-function gOpen(){ $('#gmod').classList.add('on'); gDraw(); if(GITM && GDIR) gCheck(); }
+let GSAVE=false;   // 12/23 Ray: 작업본 저장 모드 — 버전 없이 올리고 작업 중 표시는 그대로
+function gOpen(save){ GSAVE=save===true; $('#gmod').classList.add('on'); gDraw(); if(GITM && GDIR) gCheck(); }
 function gClose(){ $('#gmod').classList.remove('on'); }
 function gDraw(msg){
   const st=GST, me=GH.me;
@@ -1218,34 +1229,36 @@ function gPushBox(st){
   if(!st) return '';
   const P=gPlan(st), ids=a=>P.by[a].map(x=>scrOf(x.p)).join(' · ');
   const idle=(GITM?myAreas():[]).filter(a=>!P.mine.includes(a));   // 고친 게 없는 내 작업 영역
+  if(GSAVE && !P.n) return `<div class="pa"><div class="pr">저장할 수정이 없습니다</div></div>`;
   if(!P.n && !P.blocked.length && !P.other.length) return idle.length ? `<div class="pa"><div class="pr">올릴 수정이 없습니다 · 내 작업 영역 <small>${idle.join(' · ')}</small></div></div><div class="grow"><button class="gb pri" onclick="wsRelease()">작업 중 표시 모두 풀기</button></div>` : '';
   let h='';
-  for(const a of P.primary) h+=`<div class="pr"><span class="sid">${a}</span><b>${gEsc(blkName(a)||'영역')}</b><em>${arInfo(a).ver?gEsc(arInfo(a).ver)+' → ':''}${nextV(arInfo(a).ver)}</em>${P.mine.includes(a)?'<span class="me">내 작업</span>':''}<small>${ids(a)}</small></div>`;
+  if(GSAVE) h+=`<div class="pr svn"><b>작업본 저장</b> — 버전 번호 없이 GitHub에 올리고, 작업 중 표시는 그대로 둡니다. 수정이력에 「저장」으로 남습니다.</div>`;
+  for(const a of P.primary) h+=`<div class="pr"><span class="sid">${a}</span><b>${gEsc(blkName(a)||'영역')}</b><em>${GSAVE?'저장':(arInfo(a).ver?gEsc(arInfo(a).ver)+' → ':'')+nextV(arInfo(a).ver)}</em>${P.mine.includes(a)?'<span class="me">내 작업</span>':''}<small>${ids(a)}</small></div>`;
   for(const a of P.also) h+=`<div class="pr fx">함께 바뀐 화면 <small>${ids(a)}</small> — ${a} 영역 · 버전 그대로</div>`;
   for(const a of P.blocked) h+=`<div class="pr no">올리지 않음 <small>${ids(a)}</small> — ${gEsc(lkName(lockOf(a)))}님이 ${a} 영역 작업 중</div>`;
   if(P.other.length){ h+=`<div class="pr ow">⚠ 화면 외 파일 ${P.other.length}개 — 일부러 고친 게 아니면 그대로 두십시오(체크한 것만 같이 올라감)</div>`;
     for(const x of P.other){ const lg=isLedgerP(x.p), lock=lg && meId()!==LG_OWNER;
       h+=`<label class="pr oc ${lock?'dis':''}"><input type="checkbox" ${GOPT.has(x.p)&&!lock?'checked':''} ${lock?'disabled':''} onchange="this.checked?GOPT.add(this.dataset.p):GOPT.delete(this.dataset.p);gDraw()" data-p="${gEsc(x.p)}"><small>${gEsc(x.p)}</small>${lock?' — 화면대장은 Ray만 올립니다':''}</label>`; } }
   return `<div class="pa">${h}</div>
-    <div class="grow"><input class="gmsg" id="g_msg" placeholder="바꾼 내용 — 예: 신청자 정보 문구 수정"><button class="gb pri" onclick="gDoPush()" ${P.n&&GH.tok?'':'disabled'}>올리기${P.n?' ('+P.n+')':''}</button></div>
-    ${P.mine.length||idle.length?`<label class="pchk"><input type="checkbox" id="g_rel" checked>올리면서 작업 끝내기 (${[...P.mine, ...idle].join(' · ')} 작업 중 표시 풀기${idle.length?' — 고친 게 없는 '+idle.join(' · ')+' 포함':''})</label>`:''}`;
+    <div class="grow"><input class="gmsg" id="g_msg" placeholder="${GSAVE?'저장 메모 — 예: 전체 앱 화면 초안':'바꾼 내용 — 예: 신청자 정보 문구 수정'}"><button class="gb pri" onclick="gDoPush()" ${P.n&&GH.tok?'':'disabled'}>${GSAVE?'저장':'올리기'}${P.n?' ('+P.n+')':''}</button></div>
+    ${!GSAVE&&(P.mine.length||idle.length)?`<label class="pchk"><input type="checkbox" id="g_rel" checked>올리면서 작업 끝내기 (${[...P.mine, ...idle].join(' · ')} 작업 중 표시 풀기${idle.length?' — 고친 게 없는 '+idle.join(' · ')+' 포함':''})</label>`:''}`;
 }
 async function gDoPush(){
-  const t=($('#g_msg').value||'').trim(); if(!t){ $('#g_msg').focus(); return vtoast('바꾼 내용을 적으십시오'); }
-  const rel=!!($('#g_rel') && $('#g_rel').checked);
+  const t=($('#g_msg').value||'').trim(); if(!t){ $('#g_msg').focus(); return vtoast(GSAVE?'저장 메모를 적으십시오':'바꾼 내용을 적으십시오'); }
+  const save=GSAVE, rel=!save && !!($('#g_rel') && $('#g_rel').checked);
   const cf=GST?GST.rows.filter(x=>x.k==='cf'&&GCF[x.p]==='mine'):[];
   if(cf.length && !confirm('「내 것으로 올리기」를 고른 파일 '+cf.length+'개는 다른 사람이 고친 내용을 덮어씁니다. 올릴까요?')) return;
   gDraw('올리는 중…');
   try{
     await gLocks(); GHB=''; await gHist(); const st=await gStatus(), P=gPlan(st);   // 최신 작업 중 · 버전 기준으로 다시 나눔
-    const tags=P.primary.map(a=>`[${a} ${nextV(arInfo(a).ver)}]`).join('');
+    const tags=P.primary.map(a=>save?`[${a} 저장]`:`[${a} ${nextV(arInfo(a).ver)}]`).join('');
     const also=P.also.flatMap(a=>P.by[a].map(x=>scrOf(x.p)));
     const msg=(tags?tags+' ':'')+t+(also.length?'\n\n함께 수정: '+also.join(' · '):'');
     const n=await gPush(msg, {skip:P.skip, release:rel?P.mine:[]});
     const idle=myAreas().filter(a=>!P.mine.includes(a)); if(rel && n && idle.length) await gLockSet([], idle);   // 고친 게 없는 내 영역도 작업 끝
     GOPT.clear();
     await gStatus(); await gLocks(); GHB=''; gHist(); Object.keys(GCI).forEach(k=>delete GCI[k]); gChip();
-    gDraw(n?'파일 '+n+'개를 올렸습니다'+(tags?' · '+tags:'')+(rel&&P.mine.length?' · 작업 중 표시를 풀었습니다':'')+(P.blocked.length?' · 남이 작업 중인 '+P.blocked.join(' · ')+' 영역 파일은 올리지 않았습니다':'')+'.':'올릴 파일이 없습니다.');
+    gDraw(n?(save?'작업본을 저장했습니다(파일 '+n+'개) · 작업 중 표시는 그대로':'파일 '+n+'개를 올렸습니다')+(tags?' · '+tags:'')+(rel&&P.mine.length?' · 작업 중 표시를 풀었습니다':'')+(P.blocked.length?' · 남이 작업 중인 '+P.blocked.join(' · ')+' 영역 파일은 올리지 않았습니다':'')+'.':'올릴 파일이 없습니다.');
     if(STARTED) drawList();
   }
   catch(e){ GERR=e.message; try{ await gStatus(); }catch(x){} gChip(); gDraw(); }
@@ -1699,7 +1712,7 @@ function drawWs(q, hit){
     if(!h) return '';
     const so=q || loGet('ws:'+k)!==false;
     return `<button class="grp ${so?'':'off'}" onclick="togLo('ws:${k}',true)"><i>▾</i>${t}<small>${list.length}</small></button>`+(so?h:''); };
-  return (mine.length?`<button class="wdone" onclick="wsDone()" title="내 작업 영역을 모두 올리고 작업 중 표시를 풉니다">작업 완료 — 올리고 작업 중 풀기</button>`:'')+(sec('edit', '수정', mine)+sec('view', '조회', view)) || '<div class="lempty">찾는 화면이 없습니다.</div>';
+  return (mine.length?`<div class="wbtns"><button class="wsave" onclick="wsSave()" title="버전 번호 없이 GitHub에 올립니다. 작업 중 표시는 그대로 — 중간 저장">작업본 저장</button><button class="wdone" onclick="wsDone()" title="버전을 올려 GitHub에 올리고 작업 중 표시를 풉니다">작업 완료</button></div>`:'')+(sec('edit', '수정', mine)+sec('view', '조회', view)) || '<div class="lempty">찾는 화면이 없습니다.</div>';
 }
 let LO=null;   // 영역 · 백 단위 펼침 (화면 리스트)
 const loGet = k => { if(!LO) LO=(KEY&&ls.get('lopen',null))||{}; return LO[k]; };
