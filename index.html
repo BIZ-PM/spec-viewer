@@ -381,6 +381,8 @@ body.git .lmode{display:flex}
 .scr .who{flex:none;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;font-weight:600;color:#f0b35a}.scr .who.me{color:#5EE0A0}
 .grp .who{margin-left:6px;font-size:11px;font-weight:600;color:#f0b35a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wsh{display:flex;align-items:center;gap:8px;margin:2px 8px 4px;font-size:11px;font-weight:700;color:var(--g500)}
+/* 읽기 전용(12/23 Ray) — 고치는 버튼 숨김 */
+body.ro [onclick^="gLock("],body.ro [onclick^="gSetStat("],body.ro .stsel,body.ro .mkb,body.ro .mk i,body.ro .wbtns,body.ro [onclick^="wsSave("],body.ro [onclick^="wsDone("],body.ro [onclick^="wsRelease("],body.ro [onclick="gDoPush()"],body.ro .pchk,body.ro [onclick*="'edit')"]{display:none!important}
 .wbtns{display:flex;gap:6px;margin:0 2px 8px}.wbtns .wdone,.wbtns .wsave{flex:1;width:auto;margin:0}
 .wsave{height:32px;border-radius:6px;border:1px solid var(--line);background:none;color:var(--txt);font-size:12.5px;font-weight:700}.wsave:hover{border-color:var(--g500);background:var(--g50)}
 .avl .lg.sv .lv{color:var(--mute);font-weight:600}.pr.svn{font-size:12.5px;color:var(--sub)}.pr.svn b{color:var(--txt)}
@@ -647,6 +649,7 @@ function gChip(){
     else if(GNEW){ c='new'; t='새 버전 · 화면 '+GNEW+'개'; }
     else { c='ok'; t='GitHub · 최신'; }
   }
+  if(GITM && GRO) t+=' · 읽기 전용';
   b.className='gbtn '+c; b.querySelector('span').textContent=t;
 }
 
@@ -692,6 +695,7 @@ const stCls = s => 'st'+STS.indexOf(s);
 const stBadge = a => { const s=stOf(a); return `<span class="stb ${stCls(s)}" title="${s==='작업중'?lkName(lockOf(a))+' 작업 중 — 끝나면 '+stSaved(a):''}">${s}</span>`; };
 async function gStats(){ try{ const r=await gh(R('/contents/'+enc(STF)+'?ref='+encodeURIComponent(GH.cfg.branch))); GSTAT=JSON.parse(TD.decode(b64dec(r.content))||'{}'); GSTAT.__sha=r.sha; }catch(e){ GSTAT={}; } return GSTAT; }
 async function gSetStat(a, s){
+  if(GRO) return vtoast('읽기 전용입니다 — 보기만 할 수 있습니다');
   if(!GH.tok || !GH.me) return vtoast('토큰을 넣어야 상태를 바꿀 수 있습니다');
   const me=meId(), nm=GH.me.name||me;
   for(let t=0;t<3;t++){
@@ -740,6 +744,7 @@ async function gMarks(){ try{ const r=await gh(R('/contents/'+enc(MKF)+'?ref='+e
 const mkNames = () => Object.keys(GMARK.marks||{}).sort((x,y)=>x.localeCompare(y,'ko'));
 const mkOn = (a, sha) => mkNames().filter(m=>GMARK.marks[m][a] && GMARK.marks[m][a].sha===sha);
 async function gSetMark(m, a, h, off){
+  if(GRO) return vtoast('읽기 전용입니다 — 보기만 할 수 있습니다');
   if(!GH.tok || !GH.me) return vtoast('토큰을 넣어야 마크를 달 수 있습니다');
   const me=meId(), nm=GH.me.name||me;
   for(let t=0;t<3;t++){
@@ -850,7 +855,8 @@ function mkBar(){
   el.style.display=''; const cur=PAST&&PAST.mark||'';
   el.innerHTML=`<select onchange="this.value?markOpen(this.value):pastExit()" title="마크(개편 이름)를 고르면 그 개편 때의 화면으로 봅니다"><option value="">개편 보기 — 최신</option>${ns.map(n=>`<option value="${gEsc(n)}" ${n===cur?'selected':''}>${gEsc(n)} (영역 ${Object.keys(GMARK.marks[n]).length})</option>`).join('')}</select>`;
 }
-async function gLock(a, off){   // off = 올리지 않고 표시만 풀기
+async function gLock(a, off){
+  if(GRO) return vtoast('읽기 전용입니다 — 보기만 할 수 있습니다');   // off = 올리지 않고 표시만 풀기
   if(!GH.tok || !GH.me) return vtoast('토큰을 넣어야 작업 중 표시를 할 수 있습니다');
   const me=meId();
   for(let t=0;t<3;t++){
@@ -1108,11 +1114,13 @@ async function areaSync(areas){
 }
 // 작업 완료 — 작업 폴더가 있으면 올리기 창(작업 끝내기 체크된 채), 없으면 작업 중 표시만 모두 풀기
 async function wsSave(){
+  if(GRO) return vtoast('읽기 전용입니다 — 보기만 할 수 있습니다');
   if(!GH.tok || !GH.me) return vtoast('토큰을 넣어야 합니다');
   if(!GDIR) return vtoast('작업 폴더를 연결해야 저장할 수 있습니다');
   gOpen(true); setTimeout(()=>{ const m=$('#g_msg'); if(m){ m.focus(); m.scrollIntoView({block:'center'}); } }, 400);
 }
 async function wsDone(){
+  if(GRO) return vtoast('읽기 전용입니다 — 보기만 할 수 있습니다');
   if(!GH.tok || !GH.me) return vtoast('토큰을 넣어야 합니다');
   if(!GDIR) return wsRelease();
   gOpen(); setTimeout(()=>{ const m=$('#g_msg'); if(m){ m.focus(); m.scrollIntoView({block:'center'}); } }, 400);
@@ -1157,7 +1165,7 @@ async function gInfo(){
 }
 
 /* ── 연동 창 ── */
-let GSAVE=false;   // 12/23 Ray: 작업본 저장 모드 — 버전 없이 올리고 작업 중 표시는 그대로
+let GSAVE=false, GRO=false;   // GRO = 읽기 전용(저장소 Read 권한)   // 12/23 Ray: 작업본 저장 모드 — 버전 없이 올리고 작업 중 표시는 그대로
 function gOpen(save){ GSAVE=save===true; $('#gmod').classList.add('on'); gDraw(); if(GITM && GDIR) gCheck(); }
 function gClose(){ $('#gmod').classList.remove('on'); }
 function gDraw(msg){
@@ -1260,6 +1268,7 @@ function gPushBox(st){
     ${!GSAVE&&(P.mine.length||idle.length)?`<label class="pchk"><input type="checkbox" id="g_rel" checked>올리면서 작업 끝내기 (${[...P.mine, ...idle].join(' · ')} 작업 중 표시 풀기${idle.length?' — 고친 게 없는 '+idle.join(' · ')+' 포함':''})</label>`:''}`;
 }
 async function gDoPush(){
+  if(GRO) return vtoast('읽기 전용입니다 — 보기만 할 수 있습니다');
   const t=($('#g_msg').value||'').trim(); if(!t){ $('#g_msg').focus(); return vtoast(GSAVE?'저장 메모를 적으십시오':'바꾼 내용을 적으십시오'); }
   const save=GSAVE, rel=!save && !!($('#g_rel') && $('#g_rel').checked);
   const cf=GST?GST.rows.filter(x=>x.k==='cf'&&GCF[x.p]==='mine'):[];
@@ -1285,6 +1294,8 @@ async function gShowNew(){ GNEW=0; Object.keys(GCI).forEach(k=>delete GCI[k]); a
 async function gStart(fromConnect){
   GITM=true; document.body.classList.add('git'); gChip();
   if(GH.tok && !GH.me) gh('/user').then(u=>{ GH.me=u; if(STARTED) drawList(); }).catch(()=>{});
+  // 12/23 Ray: BIZ-spec에 Read 권한만 있는 사람(대표 등)은 읽기 전용 — 고치는 버튼(작업 시작 · 상태 · 마크 · 올리기 · 저장)을 숨긴다
+  if(GH.tok) gh(R('')).then(r=>{ GRO=!(r && r.permissions && r.permissions.push); document.body.classList.toggle('ro', GRO); gChip(); if(STARTED) drawList(); }).catch(()=>{});
   try{ GDIR=(await Promise.race([gGet('dir:'+gKey()), new Promise(r=>setTimeout(()=>r(null),1500))]))||null; }catch(e){ GDIR=null; }
   clearInterval(GPOLL); GPOLL=setInterval(gTick, 60000);
   if(!GVIS){ document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) gTick(); }); GVIS=true; }
