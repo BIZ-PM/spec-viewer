@@ -136,7 +136,7 @@ body.lrzing,body.lrzing *{cursor:col-resize!important;user-select:none}body.lrzi
 .bbar .dt{display:flex;gap:6px;margin-right:6px}.bbar .dt i{width:11px;height:11px;border-radius:6px;background:#C5CBD6}
 .bbar button{width:26px;height:26px;border-radius:6px;font-size:15px;line-height:1;color:#5F6980}
 .bbar button:hover:not(:disabled){background:#D5DAE3;color:#1F2633}.bbar button:disabled{color:#B3BAC6;cursor:default}
-.bbar .url{flex:1;height:28px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:9999px;background:#fff;font-size:13px;color:#3A4254;white-space:nowrap;overflow:hidden}
+.bbar .url{flex:1;min-width:0;height:28px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:9999px;background:#fff;font-size:13px;color:#3A4254;white-space:nowrap;overflow:hidden}
 .bbar .url .sid{font-size:10.5px;padding:3px 5px;background:#2c3340;color:#f0b35a}
 .bbar .url small{color:#8A94A6;font-size:12px;overflow:hidden;text-overflow:ellipsis}
 body.full .bbar{display:none}
@@ -347,6 +347,19 @@ body.git .ltools{display:none}
 .avl .lg .now{flex:none;font-size:12px;font-weight:700;color:#5EE0A0;width:74px;text-align:center}
 .avl .lg.on{background:rgba(229,50,45,.08)}.avl .lg.on .now{color:var(--err)}
 .nstage.pastcur #nscreen{box-shadow:inset 0 0 0 4px var(--err)}
+/* 비교 (12/23 Ray) */
+.nstage.cmp #nscreen{display:none}#ncmp{display:none}.nstage.cmp #ncmp{display:block;padding:12px 14px 24px}
+.cmpt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:13px;color:var(--sub)}.cmpt b{color:#f0b35a}.cmpt small{color:var(--mute)}
+.cmpn{margin-left:auto;font-size:12px;color:var(--mute)}
+.cmpg{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+.cmpc{background:var(--g0);border:1px solid var(--line);border-radius:10px;overflow:hidden;min-width:0}
+.cmph{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--sub)}
+.cmph select{flex:1;min-width:0;height:30px;padding:0 8px;border-radius:6px;border:1px solid var(--line);background:var(--g100);color:var(--txt);font:inherit;font-size:12.5px}
+.cmpv{position:relative;overflow:hidden;background:#fff}.cmpe{padding:40px 20px;text-align:center;color:#888;font-size:13px}
+.cpt{position:relative;transform-origin:0 0;color:#1F2633;font-family:Pretendard,'Noto Sans KR',system-ui,sans-serif;font-size:16px;line-height:1.55;letter-spacing:normal}
+.cpt a{color:inherit;text-decoration:none}
+.bbar .cmpb{flex:none;white-space:nowrap;width:auto;line-height:24px;height:26px;padding:0 12px;border-radius:13px;border:1px solid #C5CBD6;background:#fff;color:#3A4254;font-size:12px;font-weight:700;margin-left:6px}
+.bbar .cmpb.on{background:#3D56DF;border-color:#3D56DF;color:#fff}
 .mkbar{padding:0 16px 10px}.mkbar select{width:100%;height:32px;padding:0 10px;border-radius:6px;border:1px solid var(--line);background:var(--g0);color:var(--txt);font:inherit;font-size:12.5px}
 .avl .lg .mks{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:6px}   /* 12/23 Ray: 마크는 버전(「v0.1 · 최초」) 칸 아래 */
 .avl .lg .lv .mk{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -459,7 +472,7 @@ body.git .lmode{display:flex}
     <div id="nlist"></div>
     <div class="lfoot"><div id="fold"></div>
       <div class="ltools"><button class="loc" onclick="pickDir()" title="설계 폴더 연결 · 바꾸기">폴더 연결</button><button onclick="pickFiles()" title="화면ID 파일 추가 (끌어다 놓아도 됨)">파일 넣기</button><button onclick="reread()" title="다시 읽기 (F5)">다시 읽기</button><button id="clr" onclick="clearAll()" title="넣은 파일 비우기">비우기</button></div></div></aside>
-  <div class="nstage"><div class="stk"><div class="cbar" id="ncase"></div><div class="bbar" id="bbar"></div></div><div id="nscreen"><div id="npt"></div></div><div class="narea" id="narea"></div></div>
+  <div class="nstage"><div class="stk"><div class="cbar" id="ncase"></div><div class="bbar" id="bbar"></div></div><div id="nscreen"><div id="npt"></div></div><div id="ncmp"></div><div class="narea" id="narea"></div></div>
   <aside class="nside"><button class="tg" onclick="togSide('r')" title="접기">»</button><div id="nside"></div></aside>
 </div>
 
@@ -759,6 +772,59 @@ async function markOpen(m){
     Object.assign(PAST, {areas, mark:m}); document.body.classList.add('past'); rebuild(); drawList(); if(AREAV) arPage();
   }catch(e){ alert('개편 화면을 불러오지 못했습니다: '+e.message); }
 }
+// 12/23 Ray: 내 PC에 올리지 않은 수정이 있는 영역 — 수정이력 맨 위(올린 최신)도 「올린 버전 보기」로 볼 수 있게
+const arDirty = a => !!(GDIR && SCREENS.some(x=>blk(x.id)===a && gMod(x)));
+/* ── 비교 (12/23 Ray) — 같은 화면을 두 버전으로 좌우에. 고를 수 있는 버전 = 지금 보는 화면 · 올린 최신 · 이 영역에 마크한 버전(버전이 많아지므로 마크한 것만) ── */
+let CMP=null, CMPN=0; const CMPC={};
+function cmpToggle(){ CMP = CMP ? null : {L:'', R:'now'}; drawList(); }
+function cmpOpts(){
+  const b=baseOf(scr(CUR)), a=blk(b.id), p=gPre()+b.file, o=[{k:'now', t:PAST&&pastOf(a)?'지금 보는 과거본':GDIR?'지금 (내 PC)':'지금'}];
+  if(GTREE[p]) o.push({k:'remote', t:'올린 최신'});
+  for(const m of mkNames()){ const x=GMARK.marks[m][a]; if(x) o.push({k:'m:'+m, t:m+' · '+x.v, sha:x.sha}); }
+  return o;
+}
+async function cmpCode(k){   // 그 버전의 이 화면 파일 원문 (없으면 '')
+  const b=baseOf(scr(CUR)), a=blk(b.id), p=gPre()+b.file, key=k+'@'+p+'@'+GHEAD; if(key in CMPC) return CMPC[key];
+  let sha=''; if(k==='remote') sha=GTREE[p]||''; else if(k.startsWith('m:')){ const x=GMARK.marks[k.slice(2)]&&GMARK.marks[k.slice(2)][a]; if(x){ const tr=await gTree(x.sha); sha=tr[p]||''; } }
+  return CMPC[key] = sha ? TD.decode(await gBlob(sha)) : '';
+}
+function cmpEval(code, file){   // 화면 파일 원문 → 화면 정의 (화면 목록은 건드리지 않음)
+  const S0=SCREENS, E0=ERRS, c0=__cur; SCREENS=[]; ERRS=[]; __cur=file;
+  try{ const s=document.createElement('script'); s.textContent=code+'\n'; document.body.appendChild(s); s.remove(); return SCREENS[0]||null; }
+  finally{ SCREENS=S0; ERRS=E0; __cur=c0; }
+}
+function cmpPaint(side, o, msg){
+  const box=$('#cmp'+side+' .cmpv'); if(!box) return; box.innerHTML=''; box.style.height='';
+  if(!o){ box.innerHTML=`<p class="cmpe">${msg||'이 버전에는 이 화면이 없습니다.'}</p>`; return; }
+  const W=o.width||CFG.width||1344, d=document.createElement('div'); d.className='cpt'; d.id='cmpS'+side; d.style.width=W+'px';
+  try{
+    d.innerHTML = typeof o.html==='function' ? o.html(G) : (o.html||'');
+    for(const zn of (o.zones||[])){ const el=d.querySelector(`[data-z="${zn.z}"]`); if(!el) continue; const c=zCases(zn)[Math.min(zIdx(o.id,zn), zCases(zn).length-1)]; if(!c||!c[1]) continue; el.outerHTML=c[1](el.outerHTML, G); }
+    d.innerHTML=d.innerHTML.replace(/#npt\b/g, '#cmpS'+side);
+    box.appendChild(d); if(o.after) o.after(d, G);
+  }catch(e){ d.innerHTML=`<div style="padding:40px;color:#C9281F">${gEsc(e.message)}</div>`; box.appendChild(d); }
+  const fitc=()=>{ const z=Math.min(1, box.clientWidth/W); d.style.transform=`scale(${z})`; box.style.height=Math.ceil(d.offsetHeight*z)+'px'; };
+  fitc(); setTimeout(fitc, 300); setTimeout(fitc, 1200);
+}
+async function cmpDraw(){
+  const st=$('.nstage'), el=$('#ncmp'); if(!CMP || !el) return; st.classList.add('cmp');
+  const b=baseOf(scr(CUR)), os=cmpOpts();
+  if(!CMP.L || !os.some(x=>x.k===CMP.L)) CMP.L=(os.find(x=>x.k.startsWith('m:'))||os.find(x=>x.k==='remote')||os[0]).k;
+  if(!os.some(x=>x.k===CMP.R)) CMP.R='now';
+  const sel=side=>`<select onchange="CMP.${side}=this.value;cmpDraw()">${os.map(x=>`<option value="${gEsc(x.k)}" ${CMP[side]===x.k?'selected':''}>${gEsc(x.t)}</option>`).join('')}</select>`;
+  const tip = os.some(x=>x.k.startsWith('m:')) ? '' : '<span class="cmpn">이 영역에 마크한 버전이 없습니다 — 영역 개요 수정이력에서 「마크」를 달면 여기서 고를 수 있습니다</span>';
+  el.innerHTML=`<div class="cmpt"><b>${b.id}</b> ${gEsc(b.name||'')}${b.id!==CUR?' <small>(패널은 상위 화면으로 비교)</small>':''}${tip}</div>
+    <div class="cmpg"><div class="cmpc" id="cmpL"><div class="cmph">왼쪽 ${sel('L')}</div><div class="cmpv"><p class="cmpe">불러오는 중…</p></div></div>
+    <div class="cmpc" id="cmpR"><div class="cmph">오른쪽 ${sel('R')}</div><div class="cmpv"><p class="cmpe">불러오는 중…</p></div></div></div>`;
+  const run=++CMPN;   // 다시 그리면 앞서 불러오던 것은 버린다
+  await Promise.all(['L','R'].map(async side=>{
+    const k=CMP[side];
+    if(k==='now') return cmpPaint(side, b);
+    try{ const code=await cmpCode(k); if(run!==CMPN || !CMP || CMP[side]!==k) return; cmpPaint(side, code?cmpEval(code, b.file):null); }
+    catch(e){ if(run===CMPN) cmpPaint(side, null, '불러오지 못했습니다: '+gEsc(e.message)); }
+  }));
+}
+addEventListener('resize', ()=>{ if(CMP && !AREAV) for(const side of ['L','R']){ const box=$('#cmp'+side+' .cmpv'), d=box&&box.querySelector('.cpt'); if(d){ const z=Math.min(1, box.clientWidth/parseFloat(d.style.width)); d.style.transform=`scale(${z})`; box.style.height=Math.ceil(d.offsetHeight*z)+'px'; } } });
 function mkBar(){
   const el=$('#mkbar'); if(!el) return; const ns=mkNames();
   if(!GITM || !ns.length){ el.innerHTML=''; el.style.display='none'; return; }
@@ -866,7 +932,7 @@ function arPage(){
     else st=`<span>작업 중인 사람 없음</span>${GH.tok&&GH.me?`<button onclick="gLock('${a}')">작업 시작</button>`:''}`;
   }
   const log=I.log.map((h,i)=>{ const on=pastOf(a) && pastOf(a).sha===h.sha, lab=h.v||('↳ '+h.from), mks=h.v?mkOn(a,h.sha):[];
-    return `<div class="lg ${h.v?'':'fx'} ${on?'on':''}"><span class="lv">${gEsc(h.v||'함께 수정')}${mks.length?`<span class="mks">${mks.map(m=>`<span class="mk" title="마크 — ${gEsc(GMARK.marks[m][a].name||'')} · ${gWhen(GMARK.marks[m][a].at)}">${gEsc(m)}${GH.tok?`<i data-m="${gEsc(m)}" onclick="event.stopPropagation();mkOff(this.dataset.m,'${a}')" title="마크 떼기">×</i>`:''}</span>`).join('')}</span>`:''}</span><span class="lt">${h.v?'':gEsc(h.from)+'에서 · '+h.scr.map(gEsc).join(' · ')+' — '}${gEsc(h.title)}${h.v&&h.also.length?`<small>함께 바뀐 화면: ${h.also.map(gEsc).join(' · ')}</small>`:''}</span>${h.v&&GH.tok?`<button class="mkb" onclick="mkAdd('${a}','${h.sha}','${gEsc(h.v)}')" title="이 버전에 마크(개편 이름) 달기">마크</button>`:''}<span class="lw">${gWhen(h.date)} · ${gEsc(h.who)}</span>${on?'<span class="now">보는 중</span>':i===0&&!PAST?'<span class="now">최신</span>':`<button onclick="pastOpen('${a}','${h.sha}','${gEsc(lab)}','${gWhen(h.date)}')">이 버전 보기</button>`}</div>`; }).join('');
+    return `<div class="lg ${h.v?'':'fx'} ${on?'on':''}"><span class="lv">${gEsc(h.v||'함께 수정')}${mks.length?`<span class="mks">${mks.map(m=>`<span class="mk" title="마크 — ${gEsc(GMARK.marks[m][a].name||'')} · ${gWhen(GMARK.marks[m][a].at)}">${gEsc(m)}${GH.tok?`<i data-m="${gEsc(m)}" onclick="event.stopPropagation();mkOff(this.dataset.m,'${a}')" title="마크 떼기">×</i>`:''}</span>`).join('')}</span>`:''}</span><span class="lt">${h.v?'':gEsc(h.from)+'에서 · '+h.scr.map(gEsc).join(' · ')+' — '}${gEsc(h.title)}${h.v&&h.also.length?`<small>함께 바뀐 화면: ${h.also.map(gEsc).join(' · ')}</small>`:''}</span>${h.v&&GH.tok?`<button class="mkb" onclick="mkAdd('${a}','${h.sha}','${gEsc(h.v)}')" title="이 버전에 마크(개편 이름) 달기">마크</button>`:''}<span class="lw">${gWhen(h.date)} · ${gEsc(h.who)}</span>${on?'<span class="now">보는 중</span>':i===0&&!PAST&&!arDirty(a)?'<span class="now">최신</span>':`<button onclick="pastOpen('${a}','${h.sha}','${gEsc(lab)}','${gWhen(h.date)}')" title="${i===0?'내 PC에서 고친 것 말고 GitHub에 올라가 있는 이 버전':''}">${i===0?'올린 버전 보기':'이 버전 보기'}</button>`}</div>`; }).join('');
   const m=arMain(a), pv=m?`<div class="avpv"><div class="pvc ${pastOf(a)?'past':''}"></div></div>`:'';   // 대표 화면 미리보기 — 보기만(누르지 않음)
   el.innerHTML=`<div class="${pv?'avg':''}">${pv}<div class="avbox"><div class="avh"><span class="sid">${a}</span><b>${gEsc(blkName(a)||'영역')}</b><em>${gEsc(I.ver)}</em></div>
     ${m?`<div class="avm"><span class="sid">${m.id}</span>${gEsc(m.name||'')}<small>${m.id===a?'대표 화면':'첫 화면'}</small><button onclick="go('${m.id}')">화면 열기 ›</button></div>`:''}
@@ -1688,6 +1754,8 @@ function drawList(){
   $('#bbar').innerHTML = `<span class="dt"><i></i><i></i><i></i></span><button onclick="back()" title="뒤로 (Backspace)" ${PROTO_ON()&&HIST.length?'':'disabled'}>←</button><button onclick="reread()" title="다시 읽기 (F5)">↻</button><span class="url">${url?url:`<span class="sid">${s.id}</span>${s.name||''}<small>${s.sub||(s.parent?s.parent+' 위에 뜨는 패널':'')}</small>`}</span>${GITM?'<span class="ginfo" id="ginfo"></span>':''}`;
   if(GITM && !AREAV && !pastOf(blk(CUR))) gInfo();   // 과거본 화면에서는 최신 정보(버전 · 마지막 수정)를 숨김
   if(PAST && !AREAV){ $('#bbar').insertAdjacentHTML('beforeend', pastBadge()); }
+  if(GITM && !AREAV) $('#bbar').insertAdjacentHTML('beforeend', `<button class="cmpb ${CMP?'on':''}" onclick="cmpToggle()" title="같은 화면을 버전 두 개로 나란히 비교 (마크한 버전 · 올린 최신 · 지금)">${CMP?'비교 닫기':'비교'}</button>`);
+  if(CMP && !AREAV) cmpDraw(); else $('.nstage').classList.remove('cmp');
   $('.nstage').classList.toggle('pastcur', !!(!AREAV && pastOf(blk(CUR))));
   mkBar();
   if(AREAV) arBar();
