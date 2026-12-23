@@ -51,9 +51,9 @@ body.cloud .loc{display:none}
 body.sbx .sbx{display:none}
 
 /* ── 본문 = LNB | 화면 | DESCRIPTION ── */
-.nwrap{display:grid;grid-template-columns:250px minmax(0,1fr);align-items:start;min-height:calc(100vh - var(--gnb))}
+.nwrap{display:grid;grid-template-columns:var(--lw,250px) minmax(0,1fr);align-items:start;min-height:calc(100vh - var(--gnb))}
 .nwrap .nside{display:none}
-.nwrap.des:not(.r-off){grid-template-columns:250px minmax(0,1fr) 400px}
+.nwrap.des:not(.r-off){grid-template-columns:var(--lw,250px) minmax(0,1fr) 400px}
 .nwrap.des:not(.r-off) .nside{display:block}
 .nwrap.l-off .nlist{display:none}
 .nwrap.l-off{grid-template-columns:minmax(0,1fr)}
@@ -61,6 +61,18 @@ body.sbx .sbx{display:none}
 .nlist,.nside{position:sticky;top:var(--gnb);background:var(--g0);height:calc(100vh - var(--gnb));overflow:auto}
 .nlist{border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
 .nside{border-left:1px solid var(--line);padding:24px 20px}
+/* 12/23 Ray: 왼쪽 칸 폭 조절(오른쪽 끝을 끌기 · 두 번 누르면 기본 250px, 이 PC에 기억) */
+.nlist .lrz{position:absolute;top:0;right:0;width:6px;height:100%;cursor:col-resize;z-index:5}
+.nlist .lrz::after{content:"";position:absolute;top:0;right:0;width:2px;height:100%;background:transparent;transition:background .15s}
+.nlist .lrz:hover::after,body.lrzing .nlist .lrz::after{background:var(--p500)}
+body.lrzing,body.lrzing *{cursor:col-resize!important;user-select:none}body.lrzing iframe{pointer-events:none}
+/* 12/23 Ray: 왼쪽 · 오른쪽 칸 스크롤바 — 어두운 바탕에 맞춘 얇은 둥근 막대 */
+.nlist ::-webkit-scrollbar,.nside::-webkit-scrollbar,.nside ::-webkit-scrollbar{width:10px;height:10px}
+.nlist ::-webkit-scrollbar-track,.nside::-webkit-scrollbar-track,.nside ::-webkit-scrollbar-track{background:transparent}
+.nlist ::-webkit-scrollbar-thumb,.nside::-webkit-scrollbar-thumb,.nside ::-webkit-scrollbar-thumb{background:var(--g300);border-radius:6px;border:3px solid var(--g0)}
+.nlist ::-webkit-scrollbar-thumb:hover,.nside::-webkit-scrollbar-thumb:hover,.nside ::-webkit-scrollbar-thumb:hover{background:var(--g500)}
+.nlist ::-webkit-scrollbar-corner,.nside::-webkit-scrollbar-corner{background:transparent}
+@supports not selector(::-webkit-scrollbar){.nlist *,.nside{scrollbar-width:thin;scrollbar-color:var(--g300) transparent}}
 /* LNB: 위 = 검색 · 접기 / 가운데 = 폴더별 목록 / 아래 = 읽은 상태 · 파일 도구 */
 .lhead{display:flex;align-items:center;gap:6px;padding:20px 16px 12px}
 .lhead input{flex:1;min-width:0;height:34px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:var(--g0);color:var(--txt);font:inherit;font-size:13px;outline:none}
@@ -1469,12 +1481,12 @@ function renderScreen(){
 }
 function fit(){
   const sc=$('#nscreen'), pt=$('#npt'); if(!pt||!sc.offsetParent) return;
-  // 12/23 Ray: 원본 HTML을 그대로 돌리는 화면(iframe)은 전체화면일 때 창 크기까지 늘린다 — 고정 크기(1600 × 1000 등)라 아래가 비고 스크롤바가 가운데 있던 문제
+  // 12/23 Ray: 원본 HTML을 그대로 돌리는 화면(iframe)은 화면 칸(브라우저 헤더 폭) · 창 아래까지 늘린다 — 고정 크기(1600 × 1000 등)라 양옆 · 아래가 비고 스크롤바가 가운데 있던 문제. 평소 · 전체화면 모두
   const full=document.body.classList.contains('full'), frs=[...pt.querySelectorAll('iframe[class$="-frame"]')];
-  const W0=scrW(), W=(full && frs.length) ? Math.max(W0, sc.clientWidth) : W0, z=Math.min(1, sc.clientWidth/W);
+  const W0=scrW(), W=frs.length ? Math.max(W0, sc.clientWidth) : W0, z=Math.min(1, sc.clientWidth/W), top=sc.getBoundingClientRect().top+window.scrollY;
   pt.style.width=W+'px';
   for(const fr of frs){ if(!fr.dataset.h0){ fr.dataset.h0=parseFloat(fr.style.height)||fr.offsetHeight; fr.dataset.w0=parseFloat(fr.style.width)||fr.offsetWidth; }
-    const H=+fr.dataset.h0, FW=+fr.dataset.w0; fr.style.height=(full?Math.max(H, Math.floor(window.innerHeight/z)):H)+'px'; fr.style.width=(full?W:FW)+'px'; }
+    const H=+fr.dataset.h0, FW=+fr.dataset.w0; fr.style.height=Math.max(H, Math.floor((window.innerHeight-top)/z))+'px'; fr.style.width=W+'px'; }
   pt.style.transform=`scale(${z})`; sc.style.height=Math.ceil(pt.offsetHeight*z)+'px';
   place(z); markers();
 }
@@ -1773,6 +1785,17 @@ $('#nscreen').addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if(PROTO_ON() && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && (e.key==='Backspace' || (e.altKey && e.key==='ArrowLeft'))){ e.preventDefault(); back(); } });
 addEventListener('resize', fit);
+// 12/23 Ray: 왼쪽 칸 폭 조절 — 오른쪽 끝을 끌어서(180~520px), 두 번 누르면 기본 폭. 이 PC에 기억
+(function(){
+  const w=$('#nwrap'), side=document.querySelector('.nlist'); if(!w || !side) return;
+  const v=+localStorage.getItem('viewer:lw'); if(v) w.style.setProperty('--lw', v+'px');
+  const h=document.createElement('div'); h.className='lrz'; h.title='끌어서 폭 조절 · 두 번 누르면 기본 폭'; side.appendChild(h);
+  h.addEventListener('mousedown', e=>{ e.preventDefault(); document.body.classList.add('lrzing'); let x=0;
+    const mv=ev=>{ x=Math.round(Math.max(180, Math.min(520, ev.clientX-w.getBoundingClientRect().left))); w.style.setProperty('--lw', x+'px'); fit(); };
+    const up=()=>{ document.body.classList.remove('lrzing'); removeEventListener('mousemove',mv); removeEventListener('mouseup',up); if(x) localStorage.setItem('viewer:lw', x); };
+    addEventListener('mousemove',mv); addEventListener('mouseup',up); });
+  h.addEventListener('dblclick', ()=>{ w.style.removeProperty('--lw'); localStorage.removeItem('viewer:lw'); fit(); });
+})();
 
 /* ── 시작 ──
    ① 내보낸 한 파일이면 안에 든 화면을 연다.
