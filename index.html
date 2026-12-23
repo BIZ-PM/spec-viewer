@@ -1295,7 +1295,12 @@ async function gStart(fromConnect){
   GITM=true; document.body.classList.add('git'); gChip();
   if(GH.tok && !GH.me) gh('/user').then(u=>{ GH.me=u; if(STARTED) drawList(); }).catch(()=>{});
   // 12/23 Ray: BIZ-spec에 Read 권한만 있는 사람(대표 등)은 읽기 전용 — 고치는 버튼(작업 시작 · 상태 · 마크 · 올리기 · 저장)을 숨긴다
-  if(GH.tok) gh(R('')).then(r=>{ GRO=!(r && r.permissions && r.permissions.push); document.body.classList.toggle('ro', GRO); gChip(); if(STARTED) drawList(); }).catch(()=>{});
+  // 계정 권한(Read)뿐 아니라 토큰 자체가 읽기 전용인 경우도(예: Ray 토큰을 Contents Read-only로 만들어 대표 PC에) — 빈 blob을 만들어 보아 막히면 읽기 전용. 빈 blob은 어느 파일에도 붙지 않아 저장소에 아무 변화가 없다
+  if(GH.tok) (async()=>{ let ro=false;
+    try{ const r=await gh(R('')); ro=!(r && r.permissions && r.permissions.push); }catch(e){}
+    if(!ro){ try{ await gh(R('/git/blobs'),{method:'POST', body:{content:'', encoding:'utf-8'}}); }catch(e){ if(e.status===403 || e.status===404) ro=true; } }
+    GRO=ro; document.body.classList.toggle('ro', GRO); gChip(); if(STARTED) drawList();
+  })();
   try{ GDIR=(await Promise.race([gGet('dir:'+gKey()), new Promise(r=>setTimeout(()=>r(null),1500))]))||null; }catch(e){ GDIR=null; }
   clearInterval(GPOLL); GPOLL=setInterval(gTick, 60000);
   if(!GVIS){ document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) gTick(); }); GVIS=true; }
